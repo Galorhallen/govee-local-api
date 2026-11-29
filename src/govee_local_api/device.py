@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
@@ -132,6 +132,10 @@ class GoveeDevice:
     ) -> None:
         rgb: tuple[int, int, int] = (red, green, blue)
         await self._controller.set_segment_rgb_color(self, segment, rgb)
+
+    async def set_segment_pattern(self, colors: Sequence[tuple[int, int, int]]) -> None:
+        """Repeat ``colors`` along the segments, one color per segment."""
+        await self._controller.set_segment_pattern(self, colors)
 
     async def turn_segment_off(self, segment: int) -> None:
         await self._controller.set_segment_rgb_color(self, segment, (0, 0, 0))

@@ -278,7 +278,7 @@ Color temperature defaults to 2000-9000 K; models with a narrower or wider range
 | H802A | ✅ | ❌ | - | ✅ | 15 | sunset, rainbow, candlelight, romantic, movie, energetic, twinkle, breathe |
 | H8048 | ✅ | ✅ | 2000-9000 | ✅ | - | rainbow, aurora, snow_flake, stream, torch, fireworks, white_light, swing, stacking, candy_crush |
 | H8057 | ✅ | ✅ | 2700-6500 | ✅ | 4 | rainbow, seasonal, sunset, white_light |
-| H805A | ✅ | ✅ | 2000-9000 | ✅ | - | rainbow, white_light, fluctuate, stacking, gradient |
+| H805A | ✅ | ✅ | 2000-9000 | ✅ | 15 | rainbow, white_light, fluctuate, stacking, gradient |
 | H805B | ✅ | ✅ | 2000-9000 | ✅ | - | rainbow, white_light, fluctuate, stacking, gradient |
 | H805C | ✅ | ✅ | 2000-9000 | ✅ | 9 | rainbow, white_light, fluctuate, stacking, gradient |
 | H805D | ✅ | ✅ | 2700-6500 | ✅ | - | rainbow, white_light, fluctuate, stacking, gradient |
