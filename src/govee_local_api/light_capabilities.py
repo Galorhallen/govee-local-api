@@ -271,6 +271,7 @@ def _with_model_scenes(
 # scripts/generate_model_scenes.py).
 GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     # Models with common features
+    "H1232": BASIC_CAPABILITIES,
     "H1250": BASIC_CAPABILITIES,
     "H1270": BASIC_CAPABILITIES,
     "H1310": BASIC_CAPABILITIES,
