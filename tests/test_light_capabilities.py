@@ -204,3 +204,14 @@ def test_model_unknown_to_the_scene_library_has_no_scenes():
     capabilities = GOVEE_LIGHT_CAPABILITIES["H6076A"]
     assert capabilities.scenes == {}
     assert capabilities.features & GoveeLightFeatures.COLOR_RGB
+
+
+def test_h2800_monitor_light_bar():
+    # Box: 2700-6500 K. Segments 1-8 are the front light, 9-16 the rear one;
+    # the white-only desk light is not a colour segment.
+    capabilities = GOVEE_LIGHT_CAPABILITIES["H2800"]
+    assert capabilities.temperature_range == (2700, 6500)
+    assert capabilities.segments_count == 16
+    assert capabilities.segments[8] == b"\x00\x01"
+    assert capabilities.segments[15] == b"\x00\x80"
+    assert capabilities.scenes["sunset"] == b"\x01"
