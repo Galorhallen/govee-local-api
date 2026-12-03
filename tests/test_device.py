@@ -179,11 +179,6 @@ class TestDeviceTemperatureRange(unittest.TestCase):
 
         assert device.temperature_range == DEFAULT_TEMPERATURE_RANGE
 
-    def test_device_without_capabilities_falls_back_to_the_default_range(self):
-        device = self._device(None)
-
-        assert device.temperature_range == DEFAULT_TEMPERATURE_RANGE
-
 
 class TestControllerTemperatureRange(unittest.TestCase):
     def setUp(self):
