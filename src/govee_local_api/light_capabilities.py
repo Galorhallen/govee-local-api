@@ -60,18 +60,20 @@ class GoveeLightCapabilities:
         scenes: dict[str, bytes] | None = None,
         temperature_range: tuple[int, int] | None = None,
     ) -> None:
-        self.features = features
-        self.temperature_range = _normalize_temperature_range(temperature_range)
+        self.features: GoveeLightFeatures = features
+        self.temperature_range: GoveeTemperatureRange = _normalize_temperature_range(
+            temperature_range
+        )
         # Copy the inputs: they are module-level shared tables
         # (SEGMENT_CODES / SCENE_CODES), and capability objects are shared
         # across devices — a consumer mutating one instance must not
         # corrupt every other device's capabilities.
-        self.segments = (
+        self.segments: list[bytes] = (
             list(segments)
             if segments and features & GoveeLightFeatures.SEGMENT_CONTROL
             else []
         )
-        self.scenes = (
+        self.scenes: dict[str, bytes] = (
             dict(scenes) if scenes and features & GoveeLightFeatures.SCENES else {}
         )
 
