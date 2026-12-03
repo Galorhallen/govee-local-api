@@ -1,5 +1,6 @@
-# Auto-fix lint on working branches: run the pre-commit hooks that rewrite
-# files and push the result back as a commit. ci.yml's `lint` job stays the
+# Auto-fix lint on working branches: regenerate the model scenes for
+# added/removed models, run the pre-commit hooks that rewrite files, and
+# push the result back as a commit. ci.yml's `lint` job stays the
 # check-only gate (it also covers codespell, mypy and pyright, which only
 # report).
 #
@@ -43,6 +44,15 @@ jobs:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
       - run: pip install pre-commit
+      # Fetch scenes for models added to (or drop models removed from)
+      # GOVEE_LIGHT_CAPABILITIES; a no-op without registry changes. Runs
+      # first so the hooks below see the regenerated files. If Govee can't be
+      # reached the script writes nothing: the lint fixes are still pushed and
+      # CI's model-scenes test flags the stale file.
+      - name: Regenerate model scenes
+        run: |
+          python scripts/generate_model_scenes.py \
+            || echo "::warning::generate_model_scenes.py failed; model_scenes.json not updated"
       # Only the hooks that rewrite files. A hook exits non-zero when it
       # modified something, so failures are ignored here; anything left
       # unfixable is reported by ci.yml's lint job.
@@ -65,5 +75,5 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898338+github-actions[bot]@users.noreply.github.com"
-          git commit -am "style: auto-fix lint (pre-commit)"
+          git commit -am "chore: auto-fix lint and generated files"
           git push origin "HEAD:${GITHUB_REF_NAME}"
