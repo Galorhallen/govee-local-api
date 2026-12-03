@@ -22,6 +22,8 @@ uv build                                 # Build package
 
 CI's `lint` job runs every pre-commit hook (via `pre-commit/action`), so CI enforces exactly what runs locally: Black, Ruff (with `--fix`), codespell, prettier, mypy (strict + `--warn-unreachable` on `src/`) and `pyright --verifytypes`.
 
+`.github/workflows/autolint.yml` runs the file-rewriting hooks (black, ruff, ruff-format, prettier, generate-supported-devices) on every push to a branch other than `develop`/`master` and pushes any changes back as a `style: auto-fix lint (pre-commit)` commit. It pushes with the `AUTOLINT_TOKEN` PAT secret so that commit triggers CI. `ci.yml`'s `lint` job remains the check-only gate.
+
 ```bash
 pre-commit run --all-files                   # Run all pre-commit hooks
 ```

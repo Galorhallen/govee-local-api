@@ -1,0 +1,64 @@
+# Auto-fix lint on working branches: run the pre-commit hooks that rewrite
+# files and push the result back as a commit. ci.yml's `lint` job stays the
+# check-only gate (it also covers codespell, mypy and pyright, which only
+# report).
+#
+# Kept separate from ci.yml on purpose: it needs `contents: write`, while
+# ci.yml is read-only and reused by deploy.yml with `contents: read`.
+
+name: Auto-lint
+
+on:
+  push:
+    # For now: every commit on a working branch. develop/master are
+    # protected and already gated by ci.yml's required lint check.
+    branches-ignore: [develop, master]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: autolint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  autolint:
+    # Dependabot runs can't read AUTOLINT_TOKEN; skip them.
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # A PAT (fine-grained, this repo, Contents: read/write) so the fix
+          # commit triggers CI — pushes made with GITHUB_TOKEN don't, which
+          # would leave a PR's required checks never starting. Falls back to
+          # github.token if the secret isn't set.
+          token: ${{ secrets.AUTOLINT_TOKEN || github.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+      - run: pip install pre-commit
+      # Only the hooks that rewrite files. A hook exits non-zero when it
+      # modified something, so failures are ignored here; anything left
+      # unfixable is reported by ci.yml's lint job.
+      - name: Run fixing hooks
+        run: |
+          for hook in black ruff ruff-format prettier generate-supported-devices; do
+            pre-commit run "$hook" --all-files || true
+          done
+      # The fix commit triggers one more run, which finds nothing and stops.
+      - name: Commit and push fixes
+        run: |
+          if git diff --quiet; then
+            echo "Nothing to fix"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898338+github-actions[bot]@users.noreply.github.com"
+          git commit -am "style: auto-fix lint (pre-commit)"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
