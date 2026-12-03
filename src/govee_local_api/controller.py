@@ -10,7 +10,7 @@ import warnings
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Any, NamedTuple
+from typing import NamedTuple
 
 from .device import GoveeDevice
 from .device_registry import DeviceRegistry
@@ -63,7 +63,7 @@ class _Endpoint:
 
     address: str
     network: ipaddress.IPv4Network | None
-    transport: Any
+    transport: asyncio.DatagramTransport
     protocol: GoveeControllerProtocol
 
 
@@ -356,7 +356,8 @@ class GoveeController:
                 # cleanup() ran while we were awaiting the endpoint. The new
                 # transport was never added to the instance lists, so its
                 # connection_lost is ignored by _protocol_disconnected.
-                transport.close()
+                # mypy keeps _closing narrowed to False across the await.
+                transport.close()  # type: ignore[unreachable]
                 break
 
             self._bind_failures = [
@@ -388,7 +389,9 @@ class GoveeController:
 
         return rebound
 
-    async def _open_endpoint(self, listening_address: str) -> tuple[Any, Any]:
+    async def _open_endpoint(
+        self, listening_address: str
+    ) -> tuple[asyncio.DatagramTransport, GoveeControllerProtocol]:
         """Bind a listening socket on ``listening_address`` and wrap it in a
         datagram endpoint. The socket is closed if the endpoint fails."""
         sock = self._create_listening_socket(listening_address)
@@ -411,7 +414,7 @@ class GoveeController:
             ex.strerror or ex,
         )
 
-    def _close_all_transports(self, extra: list[Any]) -> None:
+    def _close_all_transports(self, extra: list[asyncio.DatagramTransport]) -> None:
         """Close ``extra`` plus every live transport, clearing the endpoint
         list first so connection_lost sees a shutdown."""
         transports = [endpoint.transport for endpoint in self._endpoints] + extra
@@ -998,10 +1001,9 @@ class GoveeController:
             transport = device.transport
             if transport is None or transport.is_closing():
                 transport = self._get_best_transport_for_ip(device.ip)
-            if transport is not None:
-                transport.sendto(bytes(message), (device.ip, self._device_command_port))
+            transport.sendto(bytes(message), (device.ip, self._device_command_port))
 
-    def _get_best_transport_for_ip(self, target_ip: str) -> Any:
+    def _get_best_transport_for_ip(self, target_ip: str) -> asyncio.DatagramTransport:
         """
         Select the best transport for communicating with a specific IP address.
         Uses parsed network information for accurate subnet matching when available,

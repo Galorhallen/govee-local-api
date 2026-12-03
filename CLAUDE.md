@@ -20,7 +20,7 @@ uv build                                 # Build package
 
 ## Linting
 
-CI runs **Black** for formatting. Pre-commit hooks include Black, Ruff (with `--fix`), codespell, prettier, and mypy.
+CI's `lint` job runs every pre-commit hook (via `pre-commit/action`), so CI enforces exactly what runs locally: Black, Ruff (with `--fix`), codespell, prettier, mypy (strict + `--warn-unreachable` on `src/`) and `pyright --verifytypes`.
 
 ```bash
 pre-commit run --all-files                   # Run all pre-commit hooks
@@ -31,7 +31,7 @@ pre-commit run --all-files                   # Run all pre-commit hooks
 The library is a pure asyncio UDP protocol implementation with no external runtime dependencies.
 
 - **`controller.py`** — `GoveeController(asyncio.DatagramProtocol)`: Main entry point. Manages device discovery via UDP multicast (239.255.255.250), periodic status polling, and device eviction. Sends commands to devices on port 4003, listens on port 4002, broadcasts discovery on port 4001.
-- **`device.py`** — `GoveeDevice`: Represents a single Govee light. Holds state (on/off, brightness, color, temperature), exposes the model's Kelvin range as `temperature_range` (falling back to the default range when the device has no capabilities) and exposes async control methods that delegate back to the controller.
+- **`device.py`** — `GoveeDevice`: Represents a single Govee light. Holds state (on/off, brightness, color, temperature), exposes the model's Kelvin range as `temperature_range` and exposes async control methods that delegate back to the controller.
 - **`message.py`** — Message protocol. `GoveeMessage` is the base class; subclasses handle specific commands (`ScanMessage`, `OnOffMessage`, `ColorMessage`, `BrightnessMessage`, etc.). `PtRealMessage` handles binary commands with XOR checksum encoding via base64. `MessageResponseFactory` parses incoming JSON messages into typed response objects. `ColorMessage` clamps white temperatures to the range it is given, falling back to `DEFAULT_TEMPERATURE_RANGE` imported from `light_capabilities` — the message layer keeps no Kelvin constants of its own.
 - **`light_capabilities.py`** — Device capability registry. `GoveeLightCapabilities` defines what features a device model supports (RGB, color temperature, brightness, segments, scenes) and its Kelvin `temperature_range` (`GoveeTemperatureRange`, defaulting to `DEFAULT_TEMPERATURE_RANGE` = 2000-9000 K — the single source of truth for the default range, also used by `ColorMessage`). `GOVEE_LIGHT_CAPABILITIES` is the dict mapping SKU strings to capabilities. New device support is added here. Entries carry no scenes: at import `_with_model_scenes()` replaces every entry's scenes with that model's set from the packaged `data/model_scenes.json` (models missing from it get none), sharing one capabilities object between models with the same base capabilities and scene set.
 - **`device_registry.py`** — `DeviceRegistry`: Internal store of discovered devices and a queue for manually-added device IPs that have not answered yet. `claim_queued_address()` drains an address and marks the device manual when any device (new or already known) answers there.
@@ -47,7 +47,7 @@ To add a new Govee device model, add an entry to `GOVEE_LIGHT_CAPABILITIES` in `
 ## Key Conventions
 
 - Version lives only in `pyproject.toml` (bump with `uv version --bump <part>`); `__version__` reads it from the installed package metadata
-- The package is typed: it ships `py.typed` (PEP 561) and `src/` must pass `mypy --strict` (enforced by the `mypy (strict, package)` pre-commit hook; tests and scripts are checked non-strict)
+- The package is typed: it ships `py.typed` (PEP 561) and `src/` must pass `mypy --strict` with `--warn-unreachable` (enforced by the `mypy (strict, package)` pre-commit hook; tests and scripts are checked non-strict), and every exported symbol must have a declared type (`pyright --verifytypes` at 100%, enforced by the `pyright-verifytypes` pre-commit hook — annotate public attributes explicitly)
 - Tests are in `tests/` and use plain pytest (no fixtures framework)
 - `pythonpath = "src"` is configured in pytest settings — imports use `govee_local_api.*`
 - CI tests against Python 3.11, 3.12, and 3.13
