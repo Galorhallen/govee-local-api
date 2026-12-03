@@ -46,11 +46,16 @@ jobs:
       # Only the hooks that rewrite files. A hook exits non-zero when it
       # modified something, so failures are ignored here; anything left
       # unfixable is reported by ci.yml's lint job.
+      # prettier skips .github/workflows/: pushing changes there would need
+      # the token's Workflows permission. ci.yml's lint job still checks
+      # their formatting.
       - name: Run fixing hooks
         run: |
-          for hook in black ruff ruff-format prettier generate-supported-devices; do
+          for hook in black ruff ruff-format generate-supported-devices; do
             pre-commit run "$hook" --all-files || true
           done
+          git ls-files -z | grep -zv '^\.github/workflows/' \
+            | xargs -0 pre-commit run prettier --files || true
       # The fix commit triggers one more run, which finds nothing and stops.
       - name: Commit and push fixes
         run: |
