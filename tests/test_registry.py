@@ -30,7 +30,7 @@ class TestDeviceRegistry(unittest.TestCase):
     def test_discovery_custom_device(self):
         self.registry.add_device_to_queue("192.168.1.2")
         GoveeDevice(
-            self._mock_controller, "192.168.1.2", "device2", "sku2", ON_OFF_CAPABILITIES
+            self._mock_controller, "192.168.1.2", "device2", "sku2",ON_OFF_CAPABILITIES
         )
         assert "192.168.1.2" in self.registry.devices_queue
 
