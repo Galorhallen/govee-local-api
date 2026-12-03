@@ -18,9 +18,12 @@ on:
 permissions:
   contents: write
 
+# Queue, don't cancel: the bot's own push starts a run while the one that
+# pushed is still finishing, and cancelling it would mark a successful fix
+# as cancelled. Only the newest pending run is kept.
 concurrency:
   group: autolint-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   autolint:
