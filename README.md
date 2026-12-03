@@ -23,6 +23,11 @@ or
 
 The package ships type information (`py.typed`, PEP 561) and is checked with `mypy --strict`.
 
+To also read segment colours over Bluetooth LE (see
+[Segment State over BLE](#segment-state-over-ble)), install the `ble` extra:
+
+    pip install 'govee-local-api[ble]'
+
 # Usage
 
 ## Basic Usage
@@ -211,6 +216,80 @@ await device.set_scene_code(8)   # a scene without parameters
 
 Obtaining the library is outside the scope of this package. The encoding is the
 one used by [govee2mqtt](https://github.com/wez/govee2mqtt).
+
+### Segment State over BLE
+
+The LAN API can set segment colours but can't read them back. With the `ble`
+extra installed, the controller can read them over Bluetooth LE into
+`device.segments`. It is off by default; without the extra, enabling it logs a
+warning and the controller works as usual.
+
+```python
+controller = GoveeController(
+    ble_segments_enabled=True,
+    ble_segments_interval=60,  # seconds between periodic reads per device
+)
+
+for index, segment in enumerate(device.segments or [], start=1):
+    print(index, segment.brightness, segment.color)
+```
+
+- **Which lights:** only lights this controller is currently polling for LAN
+  status and that answer: a `devStatus` request sent and a reply received,
+  both within `evict_interval`. Replies to another LAN client's polls (Govee
+  lights answer on a shared multicast group) don't count. The light must also
+  report being on: switched-off lights are not queried, and every segment in
+  `device.segments` reports off (keeping its last colour and brightness) until
+  the light reports on again. A light that stops answering is not queried over Bluetooth until it
+  answers again, and reads need `update_enabled` (the default).
+- **When reads happen:** every LAN status reply drives the probe. A light
+  that reports on is read when `ble_segments_interval` has passed since its
+  last read (right away after discovery), and on the next status reply after
+  a segment or scene command. Each read connects for about a second and then
+  disconnects, so the Govee app is not locked out. A failed read keeps the
+  last value and is retried after the same interval.
+- **What you get:** one `GoveeSegment` per segment in the model's registry
+  entry (segment 1 first), with `brightness`, `color` and `is_on`. The update
+  callback fires when they change. `device.segments` is `None` until the first
+  read, and while the light runs a scene, music or DIY effect.
+  `device.segments_updated` tells when they were last confirmed.
+- **Bluetooth address:** derived from the device fingerprint (its last 6 bytes),
+  available as `device.ble_address`.
+- **Home Assistant:** pass a resolver backed by HA's Bluetooth stack, which
+  also reaches lights through ESPHome Bluetooth proxies:
+
+  ```python
+  GoveeController(
+      ble_segments_enabled=True,
+      ble_device_resolver=lambda address: _resolve(hass, address),
+  )
+
+  async def _resolve(hass, address):
+      return bluetooth.async_ble_device_from_address(hass, address, connectable=True)
+  ```
+
+#### Polling flow
+
+The LAN status poll runs for every registered light whatever its state; only
+the BLE read behind it is gated.
+
+```mermaid
+flowchart TD
+    timer["Update timer<br/>every update_interval (5 s)"] --> poll["LAN: send devStatus to every registered light<br/>(records the request)"]
+    poll --> reply{"devStatus reply?"}
+    reply -- no --> stale["No current status:<br/>not read once evict_interval passes"]
+    reply -- yes --> update["device.update()<br/>segments report off while the light is off"]
+    command["Segment or scene command"] --> due_now["Mark the light due"]
+    due_now -.-> check
+    update --> check{"Read now?<br/>has segments<br/>polled by this controller and answering<br/>reports ON<br/>no read running<br/>due: ble_segments_interval since last read"}
+    check -- no --> skip["No BLE read<br/>segments keep their last values"]
+    check -- yes --> read["BLE (one light at a time):<br/>connect, query mode aa 05 01"]
+    read -- "fails / not found" --> failed["Keep last segments<br/>retry when due again"]
+    read --> mode{"Segment mode (0x15)?"}
+    mode -- no --> unknown["device.segments = None<br/>(scene, music, DIY)"]
+    mode -- yes --> pages["Read ceil(segments / 3) pages aa a5<br/>disconnect"]
+    pages --> store["device.segments updated<br/>update callback if changed"]
+```
 
 ## Documentation
 

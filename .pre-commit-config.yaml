@@ -18,8 +18,9 @@ repos:
         args:
           - --quiet-level=2
           # assertIn is the unittest method, not a typo of "assertion";
-          # claus is the "santa claus" scene name from Govee's scene library
-          - --ignore-words-list=assertIn,claus
+          # claus is the "santa claus" scene name from Govee's scene library;
+          # hass is Home Assistant's core object (README BLE example)
+          - --ignore-words-list=assertIn,claus,hass
         exclude_types: [csv, json]
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
@@ -57,6 +58,8 @@ repos:
         name: mypy (strict, package)
         files: ^src/
         args: [--strict, --ignore-missing-imports, --scripts-are-modules]
+        # Optional ``ble`` extra: check ble.py against bleak's real types.
+        additional_dependencies: [bleak, bleak-retry-connector]
   - repo: local
     hooks:
       - id: generate-supported-devices

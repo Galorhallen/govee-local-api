@@ -26,11 +26,19 @@ dependencies = []
 "Repository" = "https://github.com/Galorhallen/govee-local-api"
 "Bug Tracker" = "https://github.com/Galorhallen/govee-local-api/issues"
 
+[project.optional-dependencies]
+ble = [
+    "bleak>=0.22",
+    "bleak-retry-connector>=3.5",
+]
+
 [dependency-groups]
 dev = [
     "pytest>=9.1.1,<10",
     "prompt_toolkit>=3.0.0,<4",
     "pre-commit>=4.6.2,<5",
+    "bleak>=0.22",
+    "bleak-retry-connector>=3.5",
 ]
 
 [tool.ruff.isort]

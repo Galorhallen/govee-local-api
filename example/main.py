@@ -19,7 +19,9 @@ def discovered_callback(device: GoveeDevice, is_new: bool) -> bool:
 
 
 async def create_controller(
-    discovery_enabled: bool, manual_device_ip: str | None = None
+    discovery_enabled: bool,
+    manual_device_ip: str | None = None,
+    ble_segments_enabled: bool = False,
 ) -> GoveeController:
     controller = GoveeController(
         loop=asyncio.get_event_loop(),
@@ -27,6 +29,9 @@ async def create_controller(
         discovery_enabled=discovery_enabled,
         discovered_callback=discovered_callback,
         evicted_callback=lambda device: print(f"Evicted {device}"),
+        # Needs the ble extra (uv sync --extra ble); otherwise a warning is
+        # logged and segments stay unknown.
+        ble_segments_enabled=ble_segments_enabled,
     )
 
     await controller.start()
@@ -135,6 +140,26 @@ async def handle_set_scene(device: GoveeDevice, session: PromptSession):
             print("Invalid scene. Please choose from the available scenes.")
 
 
+async def handle_show_segments(device: GoveeDevice) -> None:
+    if device.capabilities.segments_count == 0:
+        print("This device has no segments.")
+        return
+    if not device.controller.ble_segments_enabled:
+        print("BLE segment reads are off: answer 'y' at startup (needs the ble extra).")
+        return
+    if device.segments is None:
+        print(
+            "Segments unknown: not read yet, or the light runs a scene/music/DIY effect."
+        )
+    else:
+        updated = device.segments_updated.astimezone().strftime("%H:%M:%S")
+        print(f"Segments (BLE {device.ble_address}, read at {updated}):")
+        for index, segment in enumerate(device.segments, start=1):
+            print(f"  {index:2d}: {segment.brightness:3d}%  rgb{segment.color}")
+    # Ask for a fresh read; the result shows on the next "Show segments".
+    device.controller.refresh_segments(device)
+
+
 async def handle_clear_screen(device):
     clear()
 
@@ -190,6 +215,7 @@ async def menu(device: GoveeDevice) -> None:
     print("8. Clear screen")
     print("9. Clear Device")
     print("10. Add device")
+    print("11. Show segments (BLE)")
 
 
 async def repl() -> None:
@@ -208,6 +234,7 @@ async def repl() -> None:
         "7": lambda device: handle_send_hex(device, session),
         "8": handle_clear_screen,
         "10": lambda device: handle_manual_device(device, controller, session),
+        "11": handle_show_segments,
     }
 
     enable_discovery = await session.prompt_async("Enable device discovery? (y/n): ")
@@ -217,8 +244,11 @@ async def repl() -> None:
     manual_device_ip = None
     if not discovery_enabled:
         manual_device_ip = await session.prompt_async("Enter device IP: ")
+    read_segments = await session.prompt_async(
+        "Read segment colours over Bluetooth? (y/n): "
+    )
     controller: GoveeController = await create_controller(
-        discovery_enabled, manual_device_ip
+        discovery_enabled, manual_device_ip, read_segments.lower() == "y"
     )
 
     while True:

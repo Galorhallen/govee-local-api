@@ -39,6 +39,8 @@ from .network import (
     _is_ip_in_same_network_heuristic,
 )
 from .protocol import GoveeControllerProtocol
+from .ble import DEFAULT_INTERVAL as BLE_SEGMENTS_INTERVAL
+from .ble import BleDeviceResolver, SegmentRefresher, create_reader
 
 BROADCAST_ADDRESS = "239.255.255.250"
 BROADCAST_PORT = 4001
@@ -86,6 +88,9 @@ class GoveeController:
         evicted_callback: Callable[[GoveeDevice], None] | None = None,
         logger: logging.Logger | None = None,
         listening_address: str | list[str] | None = None,
+        ble_segments_enabled: bool = False,
+        ble_segments_interval: float = BLE_SEGMENTS_INTERVAL,
+        ble_device_resolver: BleDeviceResolver | None = None,
     ) -> None:
         """Build a controller that handle Govee devices that support local API on local network.
 
@@ -110,6 +115,22 @@ class GoveeController:
             evicted_callback (Callable[GoveeDevice]): An optional function to call when a device is evicted.
             listening_address (str | list[str]): Deprecated alias of ``listening_addresses`` kept for
                 backward compatibility (pre-3.0 name); emits a DeprecationWarning.
+            ble_segments_enabled (bool): Read segment state over Bluetooth LE into
+                ``GoveeDevice.segments`` (devices with segments only). Needs the ``ble``
+                extra (``pip install 'govee-local-api[ble]'``); without it a warning is
+                logged and the controller works as if this were False. Only lights this
+                controller is polling for LAN status and that answer (a ``devStatus``
+                request and reply within ``evict_interval``) and report being on are
+                queried, so reads need ``update_enabled``. A read runs when a status
+                reply reports the light on and ``ble_segments_interval`` has passed since
+                the last one, and on the next status reply after a segment or scene command; each read
+                connects briefly, so the Govee app is only locked out for a few seconds.
+                While the light is off its segments report off. Default: False
+            ble_segments_interval (float): Seconds between periodic segment reads per
+                device; a failed read is retried after the same interval. Default: 60
+            ble_device_resolver (Callable[[str], Awaitable[BLEDevice | None]]): Finds the
+                bleak ``BLEDevice`` for a Bluetooth address. Default: a scan with the local
+                adapter. Home Assistant should pass one backed by its Bluetooth stack.
         """
         if listening_address is not None:
             warnings.warn(
@@ -227,6 +248,37 @@ class GoveeController:
             ScanResponse.command: self._handle_scan_response,
             DevStatusResponse.command: self._handle_status_update_response,
         }
+
+        self._segment_refresher: SegmentRefresher | None = None
+        if ble_segments_enabled:
+            self._segment_refresher = self._create_segment_refresher(
+                ble_device_resolver, ble_segments_interval
+            )
+
+    def _create_segment_refresher(
+        self, resolver: BleDeviceResolver | None, interval: float
+    ) -> SegmentRefresher | None:
+        try:
+            reader = create_reader(resolver)  # needs bleak (the ble extra)
+        except ImportError as ex:
+            self._logger.warning(
+                "BLE segment reads disabled: %s. Install them with "
+                "pip install 'govee-local-api[ble]'",
+                ex,
+            )
+            return None
+        return SegmentRefresher(reader, self._loop, self._logger, interval)
+
+    @property
+    def ble_segments_enabled(self) -> bool:
+        """True when segment state is being read over BLE."""
+        return self._segment_refresher is not None
+
+    def refresh_segments(self, device: GoveeDevice) -> None:
+        """Read ``device``'s segments on its next status reply, even within
+        ``ble_segments_interval`` (no-op when BLE reads are disabled)."""
+        if self._segment_refresher is not None:
+            self._segment_refresher.refresh(device)
 
     async def start(self, *, require_all: bool = True) -> None:
         """Bind the listening endpoints and kick off discovery/updates.
@@ -452,6 +504,8 @@ class GoveeController:
         already_closing = self._closing
         self._closing = True
         self.set_update_enabled(False)
+        if self._segment_refresher is not None:
+            self._segment_refresher.close()
         # Don't go through set_discovery_enabled(False) here: it keeps the
         # timer chain alive while queued/manual devices still need probing,
         # which is exactly what shutdown must stop. Cancel it directly.
@@ -539,6 +593,8 @@ class GoveeController:
         if isinstance(device, GoveeDevice):
             device = device.fingerprint
         self._registry.remove_discovered_device(device)
+        if self._segment_refresher is not None:
+            self._segment_refresher.forget(device)
 
     @property
     def evict_enabled(self) -> bool:
@@ -732,6 +788,7 @@ class GoveeController:
         message = SegmentColorMessages(segment_data, rgb)
         self._logger.debug(f"Sending message {message} to device {device}")
         self._send_message(message, device)
+        self.refresh_segments(device)
 
     async def set_scene(self, device: GoveeDevice, scene: str) -> None:
         if (
@@ -748,6 +805,7 @@ class GoveeController:
             )
             return
         self._send_message(SceneMessages(scene_code), device)
+        self.refresh_segments(device)
 
     async def set_scene_code(
         self, device: GoveeDevice, scene_code: int, scene_param: bytes = b""
@@ -760,6 +818,7 @@ class GoveeController:
             self._logger.warning("Scenes are not supported by device %s", device)
             return
         self._send_message(SceneCodeMessage(scene_code, scene_param), device)
+        self.refresh_segments(device)
 
     async def set_brightness(self, device: GoveeDevice, brightness: int) -> None:
         self._send_message(BrightnessMessage(brightness), device)
@@ -900,6 +959,10 @@ class GoveeController:
             if protocol.transport:
                 device.update_transport(protocol.transport)
             device.update(message)
+            # Every status reply drives the BLE probe; it reads only when the
+            # light is on and its interval has elapsed.
+            if self._segment_refresher is not None:
+                self._segment_refresher.poll(device)
 
     async def _handle_scan_response(
         self,
@@ -981,6 +1044,8 @@ class GoveeController:
             if self._call_discovered_callback(device, True):
                 device = self._registry.add_discovered_device(device)
                 self._logger.debug("Device discovered: %s", device)
+                # No BLE read yet: the first devStatus reply (a change from
+                # the default state) triggers it, once the light answers.
             else:
                 self._logger.debug("Device %s ignored", device)
 
@@ -1091,6 +1156,7 @@ class GoveeController:
 
     def _send_update_message(self, device: GoveeDevice) -> None:
         self._send_message(DevStatusMessage(), device)
+        device.mark_status_requested()
 
     def _schedule_evict(self) -> None:
         if self._evict_handle is not None:
@@ -1118,6 +1184,8 @@ class GoveeController:
             diff: timedelta = now - device.lastseen
             if diff.total_seconds() >= self._evict_interval:
                 self._registry.remove_discovered_device(fingerprint)
+                if self._segment_refresher is not None:
+                    self._segment_refresher.forget(fingerprint)
                 if device.is_manual:
                     # A manually-added device must keep being probed after
                     # eviction — with discovery disabled nothing else would
