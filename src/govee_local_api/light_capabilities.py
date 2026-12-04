@@ -60,18 +60,20 @@ class GoveeLightCapabilities:
         scenes: dict[str, bytes] | None = None,
         temperature_range: tuple[int, int] | None = None,
     ) -> None:
-        self.features = features
-        self.temperature_range = _normalize_temperature_range(temperature_range)
+        self.features: GoveeLightFeatures = features
+        self.temperature_range: GoveeTemperatureRange = _normalize_temperature_range(
+            temperature_range
+        )
         # Copy the inputs: they are module-level shared tables
         # (SEGMENT_CODES / SCENE_CODES), and capability objects are shared
         # across devices — a consumer mutating one instance must not
         # corrupt every other device's capabilities.
-        self.segments = (
+        self.segments: list[bytes] = (
             list(segments)
             if segments and features & GoveeLightFeatures.SEGMENT_CONTROL
             else []
         )
-        self.scenes = (
+        self.scenes: dict[str, bytes] = (
             dict(scenes) if scenes and features & GoveeLightFeatures.SCENES else {}
         )
 
@@ -281,6 +283,9 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H1630": BASIC_CAPABILITIES,
     "H16B0": BASIC_CAPABILITIES,
     "H16C0": create_with_capabilities(True, True, True, 7),
+    "H1771": create_with_capabilities(
+        True, True, True, 4, temperature_range=(1000, 10000)
+    ),
     "H1A43": BASIC_CAPABILITIES,
     "H1A45": BASIC_CAPABILITIES,
     # Monitor light bar: segments 1-8 front, 9-16 rear; the desk light is
@@ -356,6 +361,7 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H60B0": BASIC_CAPABILITIES,  # Issue #252 - segments TBD
     "H60B1": create_with_capabilities(True, True, True, 3),
     "H60B2": create_with_capabilities(True, True, True, 3),
+    "H60B3": create_with_capabilities(True, True, True, 3),
     "H60C1": create_with_capabilities(True, True, True, 3),  # Issue #232
     "H610A": BASIC_CAPABILITIES,
     "H610B": BASIC_CAPABILITIES,
