@@ -218,7 +218,7 @@ Color temperature defaults to 2000-9000 K; models with a narrower or wider range
 | H705F | ✅ | ✅ | 2000-9000 | ✅ | 15 | rainbow, white_light, fluctuate, stacking, gradient |
 | H7060 | ✅ | ✅ | 2000-9000 | ✅ | - | thunderstorm, halloween |
 | H7061 | ✅ | ✅ | 2000-9000 | ✅ | - | ❌ |
-| H7062 | ✅ | ✅ | 2000-9000 | ✅ | - | sunset, thunderstorm, halloween |
+| H7062 | ✅ | ✅ | 2000-9000 | ✅ | 6 | sunset, thunderstorm, halloween |
 | H7063 | ✅ | ✅ | 2000-9000 | ✅ | - | sunset, rainbow, white_light, illumination |
 | H7065 | ✅ | ✅ | 2000-9000 | ✅ | - | ❌ |
 | H7066 | ✅ | ✅ | 2000-9000 | ✅ | - | thunderstorm, halloween |
