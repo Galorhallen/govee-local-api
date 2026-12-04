@@ -573,7 +573,7 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H8022": BASIC_CAPABILITIES,
     "H8025": BASIC_CAPABILITIES,
     "H8026": BASIC_CAPABILITIES,
-    "H802A": BASIC_CAPABILITIES,
+    "H802A": create_with_capabilities(True, False, True, 15),
     "H8048": BASIC_CAPABILITIES,
     "H8057": create_with_capabilities(
         True, True, True, 4, temperature_range=(2700, 6500)
