@@ -64,6 +64,7 @@
     "b122e432": {"countdown": 33, "valentines_day": 34, "new_years": 40, "meteor": 38, "star": 39, "bubble": 29, "rainbow": 36, "aircraft_battle": 35, "ring_toss": 25, "lottery_machine": 24, "poker": 37, "dodging": 28, "stack": 32},
     "b2c93814": {"rainbow": 22, "white_light": 40, "fluctuate": 76, "stacking": 41, "gradient": 3},
     "bdec1614": {"study": 52, "business": 68, "reading": 13, "night_light": 2},
+    "c0e7032c": {"blue_sky_white_clouds": 40, "white_light": 99, "sleep": 41, "dreamland": 42},
     "c11bc1a6": {"afternoon": 69},
     "c40c5432": {"white_light": 99, "sunset": 1, "rainbow": 22},
     "c61defe9": {"sunset": 1, "thunderstorm": 70, "halloween": 71},
@@ -84,6 +85,7 @@
     "e74cf933": {"illumination": 63},
     "e8327fc2": {"white_light": 99, "illumination": 98, "rainbow": 22, "going_home": 2},
     "eb197209": {"sunset": 1, "snow_flake": 15, "rainbow": 22, "candlelight": 9, "white_light": 23, "romantic": 7, "breathe": 10},
+    "ebb2ac41": {"rainbow": 22, "snow_flake": 15, "gradient": 3, "sunset": 1, "white_light": 99, "movie": 4, "romantic": 7},
     "ec6de151": {"rainbow": 3, "moonlight": 21, "white_light": 99, "leisure": 17, "gradient": 1, "breathe": 2, "twinkle": 4, "graffiti": 5, "flow": 6, "alternate": 7, "gleam": 8, "cover": 9, "colorful": 10, "colorful_clouds": 18, "moonlight_sprinkles": 19, "blue_sky_white_clouds": 20, "dense_fog": 22},
     "f00e2253": {"thunderstorm": 70, "halloween": 71},
     "f06d4f23": {"sunflower_field": 101, "reel": 106, "highway_driving": 105, "love_gift_box": 113, "easter_egg": 111, "happy_new_year": 112, "wave": 118, "meadow_breeze": 115, "aurora": 114, "rainbow": 116, "sunset": 119, "rainbow_heart": 100, "mars": 108, "cool": 102, "whack_a_mole": 104, "goldfish_in_bowl": 103, "white_light": 99},
@@ -97,7 +99,9 @@
   "models": {
     "H1232": "4f7d8de0",
     "H1250": "4f7d8de0",
+    "H1252": "4f7d8de0",
     "H1270": "8f6e58f2",
+    "H12D0": "c0e7032c",
     "H1310": "f216fdde",
     "H1401": "d025a1ae",
     "H14A1": "d025a1ae",
@@ -108,8 +112,10 @@
     "H16C0": "ae9c5012",
     "H1741": "d2c16b95",
     "H1771": "7ded193b",
+    "H1A42": "13337bdd",
     "H1A43": "13337bdd",
     "H1A45": "febe7fac",
+    "H1AA2": "ebb2ac41",
     "H1AB1": "3a5429d8",
     "H2800": "2d4595e8",
     "H2A40": "19cc122e",
@@ -126,8 +132,10 @@
     "H6008": "bdec1614",
     "H600A": "bdec1614",
     "H600D": "bdec1614",
+    "H6010": "bdec1614",
     "H601A": "d025a1ae",
     "H601B": "d025a1ae",
+    "H601C": "d025a1ae",
     "H6020": "30c06ddf",
     "H6022": "38e2f5e0",
     "H6038": "708b422e",
@@ -376,6 +384,8 @@
     "H8811": "1fcd53ed",
     "H8840": "d390a335",
     "H8841": "d390a335",
-    "R1630": "894691c3"
+    "R1630": "894691c3",
+    "R6871": "a3d972d4",
+    "R707A": "c40c5432"
   }
 }

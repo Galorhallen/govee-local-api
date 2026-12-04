@@ -192,10 +192,10 @@ def test_model_scenes_file_covers_exactly_the_registry():
 
 def test_models_with_the_same_scene_set_share_it():
     data = _model_scenes_file()
-    h1232, h1250 = (GOVEE_LIGHT_CAPABILITIES[sku] for sku in ("H1232", "H1250"))
-    assert data["models"]["H1232"] == data["models"]["H1250"]
-    assert h1232 is h1250
-    assert h1232.scenes == {"white_light": b"\x63", "illumination": b"\x19"}
+    h3500, h3501 = (GOVEE_LIGHT_CAPABILITIES[sku] for sku in ("H3500", "H3501"))
+    assert data["models"]["H3500"] == data["models"]["H3501"]
+    assert h3500 is h3501
+    assert h3500.scenes == {"sunset": b"\x01", "white_light": b"\x63"}
 
 
 def test_h619a_keeps_only_the_firmware_variant_of_multi_variant_scenes():
