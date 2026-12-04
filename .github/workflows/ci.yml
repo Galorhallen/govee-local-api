@@ -1,0 +1,63 @@
+# Lint and test on every push/PR. Also callable from deploy.yml
+# (workflow_call) so a release can't publish untested code.
+
+name: CI
+
+on:
+  push:
+    # PR branches are covered by the pull_request trigger; listing them
+    # here too would run every pipeline twice per push.
+    branches: [develop, master]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A force-push or rapid successive pushes should replace the running
+# pipeline, not queue behind it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      # The pyright-verifytypes hook runs through `uv run` (the package
+      # must be installed for pyright to inspect its public API).
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      # Run the same hooks as local pre-commit (black, ruff, ruff-format,
+      # codespell, prettier, mypy strict + --warn-unreachable, pyright
+      # --verifytypes) so CI can't disagree with them.
+      - uses: pre-commit/action@v3.0.1
+  test:
+    needs:
+      - lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up uv and Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+      - name: Install dependencies
+        run: |
+          uv sync --locked
+      - name: Test with pytest
+        run: |
+          uv run pytest
