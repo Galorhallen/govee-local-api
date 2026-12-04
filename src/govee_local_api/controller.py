@@ -7,10 +7,10 @@ import ipaddress
 import logging
 import socket
 import warnings
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Any, NamedTuple
+from typing import NamedTuple
 
 from .device import GoveeDevice
 from .device_registry import DeviceRegistry
@@ -23,6 +23,7 @@ from .message import (
     HexMessage,
     BrightnessMessage,
     ColorMessage,
+    SceneCodeMessage,
     SceneMessages,
     GoveeMessage,
     MessageResponseFactory,
@@ -62,14 +63,14 @@ class _Endpoint:
 
     address: str
     network: ipaddress.IPv4Network | None
-    transport: Any
+    transport: asyncio.DatagramTransport
     protocol: GoveeControllerProtocol
 
 
 class GoveeController:
     def __init__(
         self,
-        loop=None,
+        loop: asyncio.AbstractEventLoop | None = None,
         broadcast_address: str = BROADCAST_ADDRESS,
         broadcast_port: int = BROADCAST_PORT,
         listening_addresses: str | list[str] | None = None,
@@ -222,7 +223,7 @@ class GoveeController:
         # Dispatch table for incoming messages: maps the message's "cmd"
         # string to its handler. All handlers share the signature
         # (message, addr, protocol).
-        self._response_handler: dict[str, Callable] = {
+        self._response_handler: dict[str, Callable[..., Awaitable[None]]] = {
             ScanResponse.command: self._handle_scan_response,
             DevStatusResponse.command: self._handle_status_update_response,
         }
@@ -355,7 +356,8 @@ class GoveeController:
                 # cleanup() ran while we were awaiting the endpoint. The new
                 # transport was never added to the instance lists, so its
                 # connection_lost is ignored by _protocol_disconnected.
-                transport.close()
+                # mypy keeps _closing narrowed to False across the await.
+                transport.close()  # type: ignore[unreachable]
                 break
 
             self._bind_failures = [
@@ -387,7 +389,9 @@ class GoveeController:
 
         return rebound
 
-    async def _open_endpoint(self, listening_address: str) -> tuple[Any, Any]:
+    async def _open_endpoint(
+        self, listening_address: str
+    ) -> tuple[asyncio.DatagramTransport, GoveeControllerProtocol]:
         """Bind a listening socket on ``listening_address`` and wrap it in a
         datagram endpoint. The socket is closed if the endpoint fails."""
         sock = self._create_listening_socket(listening_address)
@@ -410,7 +414,7 @@ class GoveeController:
             ex.strerror or ex,
         )
 
-    def _close_all_transports(self, extra: list[Any]) -> None:
+    def _close_all_transports(self, extra: list[asyncio.DatagramTransport]) -> None:
         """Close ``extra`` plus every live transport, clearing the endpoint
         list first so connection_lost sees a shutdown."""
         transports = [endpoint.transport for endpoint in self._endpoints] + extra
@@ -748,6 +752,18 @@ class GoveeController:
             return
         self._send_message(SceneMessages(scene_code), device)
 
+    async def set_scene_code(
+        self, device: GoveeDevice, scene_code: int, scene_param: bytes = b""
+    ) -> None:
+        """Activate a scene by its library code and optional parameter blob."""
+        if (
+            not device.capabilities
+            or device.capabilities.features & GoveeLightFeatures.SCENES == 0
+        ):
+            self._logger.warning("Scenes are not supported by device %s", device)
+            return
+        self._send_message(SceneCodeMessage(scene_code, scene_param), device)
+
     async def set_brightness(self, device: GoveeDevice, brightness: int) -> None:
         self._send_message(BrightnessMessage(brightness), device)
 
@@ -833,8 +849,11 @@ class GoveeController:
             )
 
     async def _handle_datagram_received(
-        self, data: bytes, addr: tuple, protocol: GoveeControllerProtocol
-    ):
+        self,
+        data: bytes,
+        addr: tuple[str, int],
+        protocol: GoveeControllerProtocol,
+    ) -> None:
         # datagram_received() schedules this coroutine via create_task() and
         # never observes the resulting task, so an uncaught exception here
         # surfaces only as asyncio's generic "Task exception was never
@@ -873,8 +892,11 @@ class GoveeController:
             )
 
     async def _handle_status_update_response(
-        self, message: DevStatusResponse, addr, protocol: GoveeControllerProtocol
-    ):
+        self,
+        message: DevStatusResponse,
+        addr: tuple[str, int],
+        protocol: GoveeControllerProtocol,
+    ) -> None:
         self._logger.debug("Status update received from %s: %s", addr, message)
         ip = addr[0]
         if device := self.get_device_by_ip(ip):
@@ -883,7 +905,10 @@ class GoveeController:
             device.update(message)
 
     async def _handle_scan_response(
-        self, message: ScanResponse, addr: tuple, protocol: GoveeControllerProtocol
+        self,
+        message: ScanResponse,
+        addr: tuple[str, int],
+        protocol: GoveeControllerProtocol,
     ) -> None:
         if not message.ip:
             sender_ip = addr[0]
@@ -906,22 +931,30 @@ class GoveeController:
         if device := self.get_device_by_fingerprint(fingerprint):
             # The scan response itself is evidence the device is alive, so
             # refresh lastseen unconditionally — otherwise the eviction tick
-            # removes a device that just answered us. The callback's
-            # return value gates re-notification of the integration and
-            # the IP/transport updates that are tied to that, not the
-            # liveness bookkeeping.
+            # removes a device that just answered us.
             device.update_lastseen()
+            # DHCP reassignment must be tracked even when the integration
+            # suppresses re-notification (callback returns False); otherwise
+            # unicast commands keep hitting the stale IP and only appear to
+            # work (optimistic icon flip) while LEDs stay dark. Seen live
+            # with H6159 moving .58→.74: app (cloud) worked, HA didn't until
+            # entry reload.
+            if message.ip and message.ip != device.ip:
+                self._logger.debug(
+                    "Device %s IP changed from %s to %s",
+                    fingerprint,
+                    device.ip,
+                    message.ip,
+                )
+                device.update_ip(message.ip)
+            # A known device answering at a queued manual address has
+            # answered the probe: drain the address and mark the device
+            # manual, same as the new-fingerprint path. Otherwise the
+            # address is probed forever.
+            self._registry.claim_queued_address(device)
+            if protocol.transport:
+                device.update_transport(protocol.transport)
             if self._call_discovered_callback(device, False):
-                if message.ip and message.ip != device.ip:
-                    self._logger.debug(
-                        "Device %s IP changed from %s to %s",
-                        fingerprint,
-                        device.ip,
-                        message.ip,
-                    )
-                    device.update_ip(message.ip)
-                if protocol.transport:
-                    device.update_transport(protocol.transport)
                 self._logger.debug("Device updated: %s", device)
         else:
             sku = message.sku
@@ -968,10 +1001,9 @@ class GoveeController:
             transport = device.transport
             if transport is None or transport.is_closing():
                 transport = self._get_best_transport_for_ip(device.ip)
-            if transport is not None:
-                transport.sendto(bytes(message), (device.ip, self._device_command_port))
+            transport.sendto(bytes(message), (device.ip, self._device_command_port))
 
-    def _get_best_transport_for_ip(self, target_ip: str) -> Any:
+    def _get_best_transport_for_ip(self, target_ip: str) -> asyncio.DatagramTransport:
         """
         Select the best transport for communicating with a specific IP address.
         Uses parsed network information for accurate subnet matching when available,
@@ -1059,7 +1091,7 @@ class GoveeController:
         )
         return self._endpoints[0].transport
 
-    def _send_update_message(self, device: GoveeDevice):
+    def _send_update_message(self, device: GoveeDevice) -> None:
         self._send_message(DevStatusMessage(), device)
 
     def _schedule_evict(self) -> None:

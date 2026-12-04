@@ -21,6 +21,8 @@ or
 
     python3 -m pip install govee-local-api
 
+The package ships type information (`py.typed`, PEP 561) and is checked with `mypy --strict`.
+
 # Usage
 
 ## Basic Usage
@@ -184,6 +186,31 @@ Register a model with a custom range in `GOVEE_LIGHT_CAPABILITIES`:
     True, True, True, 0, True, temperature_range=(2700, 6500)
 ),
 ```
+
+### Library Scenes
+
+`set_scene()` plays one of the model's firmware scenes, listed in
+`device.capabilities.available_scenes`. They come from Govee's per-model scene
+library and are the ones that play from their scene code alone; see
+[SUPPORTED_DEVICES.md](SUPPORTED_DEVICES.md) for each model's list.
+
+```python
+await device.set_scene("sunset")
+```
+
+The rest of the library's scenes (most of the ones the Govee app shows) need a
+parameter blob and can be sent with their library code and that blob:
+
+```python
+# "Halloween B" on an H706C: sceneCode and base64-decoded scenceParam
+# from the model's scene library entry
+await device.set_scene_code(11158, scene_param)
+
+await device.set_scene_code(8)   # a scene without parameters
+```
+
+Obtaining the library is outside the scope of this package. The encoding is the
+one used by [govee2mqtt](https://github.com/wez/govee2mqtt).
 
 ## Documentation
 

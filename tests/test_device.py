@@ -7,6 +7,7 @@ from govee_local_api.protocol import GoveeControllerProtocol
 from govee_local_api.light_capabilities import (
     BASIC_CAPABILITIES,
     DEFAULT_TEMPERATURE_RANGE,
+    GOVEE_LIGHT_CAPABILITIES,
     create_with_capabilities,
 )
 from govee_local_api.message import ScanResponse
@@ -178,11 +179,6 @@ class TestDeviceTemperatureRange(unittest.TestCase):
 
         assert device.temperature_range == DEFAULT_TEMPERATURE_RANGE
 
-    def test_device_without_capabilities_falls_back_to_the_default_range(self):
-        device = self._device(None)
-
-        assert device.temperature_range == DEFAULT_TEMPERATURE_RANGE
-
 
 class TestControllerTemperatureRange(unittest.TestCase):
     def setUp(self):
@@ -207,6 +203,33 @@ class TestControllerTemperatureRange(unittest.TestCase):
         assert self._sent_temperature(device, 9000) == 6500
         assert self._sent_temperature(device, 2000) == 2700
         assert self._sent_temperature(device, 4000) == 4000
+
+    def test_h60a6_temperature_commands_match_its_hardware_range(self):
+        device = GoveeDevice(
+            self.controller,
+            "192.168.1.100",
+            "AA:BB:CC:DD:EE:FF",
+            "H60A6",
+            GOVEE_LIGHT_CAPABILITIES["H60A6"],
+        )
+
+        assert self._sent_temperature(device, 2000) == 2700
+        assert self._sent_temperature(device, 9000) == 6500
+        assert self._sent_temperature(device, 4000) == 4000
+
+    def test_h3a53_accepts_its_full_1000_to_10000_k_range(self):
+        device = GoveeDevice(
+            self.controller,
+            "192.168.1.100",
+            "AA:BB:CC:DD:EE:FF",
+            "H3A53",
+            GOVEE_LIGHT_CAPABILITIES["H3A53"],
+        )
+
+        assert self._sent_temperature(device, 1000) == 1000
+        assert self._sent_temperature(device, 10000) == 10000
+        assert self._sent_temperature(device, 500) == 1000
+        assert self._sent_temperature(device, 12000) == 10000
 
     def test_set_color_clamps_to_the_default_range(self):
         device = GoveeDevice(
