@@ -29,8 +29,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      # The pyright-verifytypes hook runs through `uv run` (the package
+      # must be installed for pyright to inspect its public API).
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+          enable-cache: true
       # Run the same hooks as local pre-commit (black, ruff, ruff-format,
-      # codespell, prettier, mypy) so CI can't disagree with them.
+      # codespell, prettier, mypy strict + --warn-unreachable, pyright
+      # --verifytypes) so CI can't disagree with them.
       - uses: pre-commit/action@v3.0.1
   test:
     needs:
