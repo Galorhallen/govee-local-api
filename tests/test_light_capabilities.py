@@ -1,3 +1,4 @@
+import base64
 from importlib.resources import files
 import json
 import re
@@ -17,6 +18,7 @@ from govee_local_api.light_capabilities import (
     builtin_scenes,
     create_with_capabilities,
 )
+from govee_local_api.message import SegmentColorMessages
 
 
 def test_default_temperature_range():
@@ -34,7 +36,7 @@ def test_every_registered_model_has_a_range():
 @pytest.mark.parametrize(
     "sku,expected_range",
     [
-        ("H6076", (2700, 6500)),
+        ("H6076", (2200, 6500)),
         ("H60A1", (2200, 6500)),
         ("H60A6", (2700, 6500)),
         ("H612F", (2800, 9000)),
@@ -215,3 +217,20 @@ def test_h2800_monitor_light_bar():
     assert capabilities.segments[8] == b"\x00\x01"
     assert capabilities.segments[15] == b"\x00\x80"
     assert capabilities.scenes["sunset"] == b"\x01"
+
+
+def test_h7056_colours_each_of_its_eight_segments():
+    """An H7056 (Outdoor Pathway Lights) is two strings of four bulbs, eight segments,
+    each taking its own colour over LAN: on a real light, segment 2 red is this frame.
+    """
+    capabilities = GOVEE_LIGHT_CAPABILITIES["H7056"]
+    assert capabilities.features & GoveeLightFeatures.SEGMENT_CONTROL
+    assert capabilities.segments_count == 8
+
+    message = SegmentColorMessages(capabilities.segments[1], (255, 0, 0))
+
+    assert message.as_dict()["msg"]["data"]["command"] == [
+        base64.b64encode(
+            bytes.fromhex("33051501ff0000" "0000000000" "0200" "0000000000" "df")
+        ).decode()
+    ]
