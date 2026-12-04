@@ -41,6 +41,7 @@ def test_every_registered_model_has_a_range():
         ("H60A6", (2700, 6500)),
         ("H612F", (2800, 9000)),
         ("H61B3", (2000, 7200)),
+        ("H3A53", (1000, 10000)),
         ("H6006", DEFAULT_TEMPERATURE_RANGE),
     ],
 )
@@ -206,6 +207,26 @@ def test_model_unknown_to_the_scene_library_has_no_scenes():
     capabilities = GOVEE_LIGHT_CAPABILITIES["H6076A"]
     assert capabilities.scenes == {}
     assert capabilities.features & GoveeLightFeatures.COLOR_RGB
+
+
+def test_h3a53_capabilities():
+    capabilities = GOVEE_LIGHT_CAPABILITIES["H3A53"]
+    assert capabilities.features == (
+        GoveeLightFeatures.COLOR_RGB
+        | GoveeLightFeatures.COLOR_KELVIN_TEMPERATURE
+        | GoveeLightFeatures.BRIGHTNESS
+        | GoveeLightFeatures.SEGMENT_CONTROL
+        | GoveeLightFeatures.SCENES
+    )
+    assert capabilities.segments_count == 12
+    assert capabilities.segments[11] == b"\x00\x08"
+    # Its firmware scenes; the rest of its library needs parameter blobs.
+    assert capabilities.scenes == {
+        "white_light": b"\x63",
+        "illumination": b"\x62",
+        "rainbow": b"\x16",
+        "going_home": b"\x02",
+    }
 
 
 def test_h2800_monitor_light_bar():

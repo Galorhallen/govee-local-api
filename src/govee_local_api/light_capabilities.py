@@ -301,6 +301,11 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H3510": BASIC_CAPABILITIES,
     "H3511": BASIC_CAPABILITIES,
     "H3751": BASIC_CAPABILITIES,
+    # Permanent Outdoor Lights 2 Pro (Issue #385). 12 segments and a
+    # 1000-10000 K white range, confirmed on the device and by Govee's API.
+    "H3A53": create_with_capabilities(
+        True, True, True, 12, temperature_range=(1000, 10000)
+    ),
     "H6004": BASIC_CAPABILITIES,
     "H6006": BASIC_CAPABILITIES,  # Issue #133 - temp confirmed via Cloud API (2000-9000K)
     "H6008": BASIC_CAPABILITIES,
