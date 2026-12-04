@@ -288,6 +288,9 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     ),
     "H1A43": BASIC_CAPABILITIES,
     "H1A45": BASIC_CAPABILITIES,
+    "H1AB1": create_with_capabilities(
+        True, True, True, 15
+    ),  # HA core #187226 - COB Strip Light 2, new SKU of H6008
     # Monitor light bar: segments 1-8 front, 9-16 rear; the desk light is
     # white only and follows power, brightness and colour temperature.
     "H2800": create_with_capabilities(
