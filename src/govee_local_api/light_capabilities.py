@@ -608,7 +608,9 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H8811": BASIC_CAPABILITIES,
     "H8840": BASIC_CAPABILITIES,
     "H8841": BASIC_CAPABILITIES,
-    "R1630": BASIC_CAPABILITIES,  # Issue #419 - EU variant of H1630
+    "R1630": create_with_capabilities(
+        True, True, True, 4
+    ),  # Issue #419 - EU variant of H1630
 }
 
 GOVEE_LIGHT_CAPABILITIES = _with_model_scenes(GOVEE_LIGHT_CAPABILITIES)
