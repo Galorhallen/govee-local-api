@@ -6,7 +6,6 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
 from .light_capabilities import (
-    DEFAULT_TEMPERATURE_RANGE,
     GoveeLightCapabilities,
     GoveeTemperatureRange,
     ON_OFF_CAPABILITIES,
@@ -103,8 +102,6 @@ class GoveeDevice:
     @property
     def temperature_range(self) -> GoveeTemperatureRange:
         """Kelvin range this device model accepts for white light."""
-        if self._capabilities is None:
-            return DEFAULT_TEMPERATURE_RANGE
         return self._capabilities.temperature_range
 
     @property
