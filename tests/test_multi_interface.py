@@ -500,11 +500,18 @@ class TestListeningSocketFlags(unittest.TestCase):
         controller._listening_port = 0
         sock = controller._create_listening_socket("127.0.0.1")
         try:
-            self.assertEqual(sock.getsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR), 1)
-            self.assertEqual(sock.getsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST), 1)
+            # getsockopt() reads an enabled option back as non-zero, not
+            # necessarily 1: Linux returns 1, macOS returns the option's flag
+            # value (SO_REUSEADDR -> 4).
+            self.assertNotEqual(
+                sock.getsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR), 0
+            )
+            self.assertNotEqual(
+                sock.getsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST), 0
+            )
             if hasattr(socket, "SO_REUSEPORT"):
-                self.assertEqual(
-                    sock.getsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT), 1
+                self.assertNotEqual(
+                    sock.getsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT), 0
                 )
             # And the socket really is bound.
             self.assertNotEqual(sock.getsockname()[1], 0)

@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import ipaddress
 import socket
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from .controller import GoveeController
@@ -59,11 +59,11 @@ class GoveeControllerProtocol(asyncio.DatagramProtocol):
                     exc,
                 )
 
-    def connection_lost(self, *args: Any, **kwargs: Any) -> None:
+    def connection_lost(self, exc: Exception | None) -> None:
         self.controller._logger.debug("Disconnected from %s", self.listening_address)
         self.controller._protocol_disconnected(self)
 
-    def datagram_received(self, data: bytes, addr: tuple[str | Any, int]) -> None:
+    def datagram_received(self, data: bytes, addr: tuple[str, int]) -> None:
         if data:
             self.controller._loop.create_task(
                 self.controller._handle_datagram_received(data, addr, self)
