@@ -1,11 +1,19 @@
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
-from datetime import datetime
-from typing import Any
+from datetime import datetime, timezone
+from typing import TYPE_CHECKING, Any
 
-from .light_capabilities import GoveeLightCapabilities, ON_OFF_CAPABILITIES
+from .light_capabilities import (
+    GoveeLightCapabilities,
+    GoveeTemperatureRange,
+    ON_OFF_CAPABILITIES,
+)
 from .message import DevStatusResponse
+
+if TYPE_CHECKING:
+    from .controller import GoveeController
 
 
 class GoveeSegment:
@@ -23,7 +31,7 @@ class GoveeSegment:
 class GoveeDevice:
     def __init__(
         self,
-        controller,
+        controller: GoveeController,
         ip: str,
         fingerprint: str,
         sku: str,
@@ -33,19 +41,27 @@ class GoveeDevice:
         self._fingerprint = fingerprint
         self._sku = sku
         self._ip = ip
-        self._lastseen: datetime = datetime.now()
+        self._lastseen: datetime = datetime.now(timezone.utc)
         self._capabilities: GoveeLightCapabilities = capabilities
 
         self._is_on: bool = False
         self._rgb_color = (0, 0, 0)
         self._temperature_color = 0
         self._brightness = 0
+        self._transport: asyncio.DatagramTransport | None = None
         self._update_callback: Callable[[GoveeDevice], None] | None = None
         self.is_manual: bool = False
 
     @property
-    def controller(self):
+    def controller(self) -> GoveeController:
         return self._controller
+
+    @property
+    def transport(self) -> asyncio.DatagramTransport | None:
+        return self._transport
+
+    def update_transport(self, transport: asyncio.DatagramTransport) -> None:
+        self._transport = transport
 
     @property
     def capabilities(self) -> GoveeLightCapabilities:
@@ -84,13 +100,21 @@ class GoveeDevice:
         return self._temperature_color
 
     @property
+    def temperature_range(self) -> GoveeTemperatureRange:
+        """Kelvin range this device model accepts for white light."""
+        return self._capabilities.temperature_range
+
+    @property
     def update_callback(self) -> Callable[[GoveeDevice], None] | None:
         return self._update_callback
 
     @property
     def is_connected(self) -> bool:
-        """Return True if the device has been seen in the last 30 seconds."""
-        return (datetime.now() - self._lastseen).total_seconds() < 30
+        """Return True if the device has been seen within the controller's
+        evict interval, so "connected" and "evicted" can't contradict each
+        other when a custom interval is configured."""
+        threshold = getattr(self._controller, "evict_interval", 30)
+        return (datetime.now(timezone.utc) - self._lastseen).total_seconds() < threshold
 
     def set_update_callback(
         self, callback: Callable[[GoveeDevice], None] | None
@@ -124,6 +148,7 @@ class GoveeDevice:
         rgb = (red, green, blue)
         await self._controller.set_color(self, rgb=rgb, temperature=None)
         self._rgb_color = rgb
+        self._temperature_color = 0
 
     async def set_temperature(self, temperature: int) -> None:
         await self._controller.set_color(self, temperature=temperature, rgb=None)
@@ -131,6 +156,9 @@ class GoveeDevice:
 
     async def set_scene(self, scene: str) -> None:
         await self._controller.set_scene(self, scene)
+
+    async def set_scene_code(self, scene_code: int, scene_param: bytes = b"") -> None:
+        await self._controller.set_scene_code(self, scene_code, scene_param)
 
     async def send_raw_command(self, command: str) -> None:
         await self._controller.send_raw_command(self, command)
@@ -145,7 +173,7 @@ class GoveeDevice:
             self._update_callback(self)
 
     def update_lastseen(self) -> None:
-        self._lastseen = datetime.now()
+        self._lastseen = datetime.now(timezone.utc)
 
     def update_ip(self, ip: str) -> None:
         self._ip = ip
