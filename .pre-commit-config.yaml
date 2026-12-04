@@ -1,3 +1,18 @@
+# pre-commit.ci (https://pre-commit.ci) runs these hooks on every PR, forks
+# included, and pushes the fixes back to the PR branch. It runs on its own
+# servers, so fork code never sees this repo's secrets. Hooks there get no
+# network access, so it can't fetch model scenes (the auto-lint workflow does
+# that for branches in this repo; for forks the model-scenes test flags it).
+ci:
+  autofix_prs: true
+  autofix_commit_msg: "chore: auto-fix lint and generated files (pre-commit.ci)"
+  # Hook version bumps as a monthly PR rather than weekly.
+  autoupdate_schedule: monthly
+  autoupdate_commit_msg: "chore: update pre-commit hooks"
+  # language: system hooks can't run on pre-commit.ci; CI's lint job still
+  # runs it.
+  skip: [pyright-verifytypes]
+
 repos:
   - repo: https://github.com/psf/black
     rev: 24.10.0

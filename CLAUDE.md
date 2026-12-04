@@ -24,6 +24,8 @@ CI's `lint` job runs every pre-commit hook (via `pre-commit/action`), so CI enfo
 
 `.github/workflows/autolint.yml` runs `scripts/generate_model_scenes.py` (default mode: only added/removed models) and the file-rewriting hooks (black, ruff, ruff-format, prettier — except on `.github/workflows/`, so the token needs no Workflows permission — and generate-supported-devices) on every push to a branch other than `develop`/`master` and pushes any changes back as a `chore: auto-fix lint and generated files` commit. It pushes with the `AUTOLINT_TOKEN` PAT secret (Contents: read/write only) so that commit triggers CI. `ci.yml`'s `lint` job remains the check-only gate.
 
+Fork PRs can't use auto-lint, since running fork code with the PAT would be unsafe. For them, [pre-commit.ci](https://pre-commit.ci), configured in the `ci:` section of `.pre-commit-config.yaml`, runs the hooks on every PR and pushes the fixes to the PR branch. It skips `pyright-verifytypes` (a `language: system` hook). It has no network access, so it can't fetch model scenes; for fork PRs that add a model, the model-scenes test fails and a maintainer runs the script on the branch.
+
 ```bash
 pre-commit run --all-files                   # Run all pre-commit hooks
 ```
