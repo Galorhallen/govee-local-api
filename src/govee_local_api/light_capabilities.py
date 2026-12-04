@@ -546,7 +546,7 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H7086": BASIC_CAPABILITIES,
     "H7087": BASIC_CAPABILITIES,
     "H7093": create_with_capabilities(True, True, True, 2),
-    "H7094": BASIC_CAPABILITIES,
+    "H7094": create_with_capabilities(True, True, True, 4),
     "H70A1": create_with_capabilities(True, True, True, 15),
     "H70A2": create_with_capabilities(True, True, True, 20),
     "H70A3": create_with_capabilities(True, True, True, 15),

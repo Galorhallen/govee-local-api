@@ -242,7 +242,7 @@ Color temperature defaults to 2000-9000 K; models with a narrower or wider range
 | H7086 | ✅ | ✅ | 2000-9000 | ✅ | - | sunset, rainbow, white_light, illumination |
 | H7087 | ✅ | ✅ | 2000-9000 | ✅ | - | rainbow, white_light, illumination |
 | H7093 | ✅ | ✅ | 2000-9000 | ✅ | 2 | rainbow, seasonal, sunset, white_light |
-| H7094 | ✅ | ✅ | 2000-9000 | ✅ | - | rainbow, seasonal, sunset, white_light |
+| H7094 | ✅ | ✅ | 2000-9000 | ✅ | 4 | rainbow, seasonal, sunset, white_light |
 | H70A1 | ✅ | ✅ | 2000-9000 | ✅ | 15 | sunset, snow_flake, rainbow, candlelight, romantic, dating, movie, crossing, twinkle, breathe, energetic |
 | H70A2 | ✅ | ✅ | 2000-9000 | ✅ | 16 | sunset, snow_flake, rainbow, candlelight, romantic, dating, movie, crossing, twinkle, breathe, energetic |
 | H70A3 | ✅ | ✅ | 2000-9000 | ✅ | 15 | sunset, snow_flake, rainbow, candlelight, romantic, dating, movie, crossing, twinkle, breathe, energetic |
