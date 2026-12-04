@@ -17,8 +17,9 @@ repos:
       - id: codespell
         args:
           - --quiet-level=2
-          # assertIn is the unittest method, not a typo of "assertion"
-          - --ignore-words-list=assertIn
+          # assertIn is the unittest method, not a typo of "assertion";
+          # claus is the "santa claus" scene name from Govee's scene library
+          - --ignore-words-list=assertIn,claus
         exclude_types: [csv, json]
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
@@ -43,16 +44,37 @@ repos:
     rev: v3.0.3
     hooks:
       - id: prettier
-        exclude: ^SUPPORTED_DEVICES\.md$
+        # Generated files; prettier's layout would fight the generators.
+        exclude: ^(SUPPORTED_DEVICES\.md|src/govee_local_api/data/.*)$
   - repo: "https://github.com/pre-commit/mirrors-mypy"
-    rev: "v1.12.0"
+    rev: "v2.4.0"
     hooks:
+      # Tests and scripts: default (non-strict) check.
       - id: mypy
+        exclude: ^src/
+      # The package ships py.typed, so it must stay strict-clean.
+      - id: mypy
+        name: mypy (strict, package)
+        files: ^src/
+        args:
+          [
+            --strict,
+            --warn-unreachable,
+            --ignore-missing-imports,
+            --scripts-are-modules,
+          ]
   - repo: local
     hooks:
+      # Every symbol the package exports must have a declared type (py.typed).
+      - id: pyright-verifytypes
+        name: pyright --verifytypes (public API fully typed)
+        entry: uv run --locked pyright --verifytypes govee_local_api --ignoreexternal
+        language: system
+        files: ^src/
+        pass_filenames: false
       - id: generate-supported-devices
         name: Generate SUPPORTED_DEVICES.md
         entry: python scripts/generate_supported_devices.py
         language: python
-        files: ^(src/govee_local_api/light_capabilities\.py|scripts/generate_supported_devices\.py|SUPPORTED_DEVICES\.md)$
+        files: ^(src/govee_local_api/(light_capabilities\.py|data/.*)|scripts/generate_supported_devices\.py|SUPPORTED_DEVICES\.md)$
         pass_filenames: false
