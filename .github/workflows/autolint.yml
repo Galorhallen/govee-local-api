@@ -1,0 +1,82 @@
+# Auto-fix lint on working branches: regenerate the model scenes for
+# added/removed models, run the pre-commit hooks that rewrite files, and
+# push the result back as a commit. ci.yml's `lint` job stays the
+# check-only gate (it also covers codespell, mypy and pyright, which only
+# report).
+#
+# Kept separate from ci.yml on purpose: it needs `contents: write`, while
+# ci.yml is read-only and reused by deploy.yml with `contents: read`.
+
+name: Auto-lint
+
+on:
+  push:
+    # For now: every commit on a working branch. develop/master are
+    # protected and already gated by ci.yml's required lint check.
+    branches-ignore: [develop, master]
+
+permissions:
+  contents: write
+
+# Queue, don't cancel: the bot's own push starts a run while the one that
+# pushed is still finishing, and cancelling it would mark a successful fix
+# as cancelled. Only the newest pending run is kept.
+concurrency:
+  group: autolint-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  autolint:
+    # Dependabot runs can't read AUTOLINT_TOKEN; skip them.
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # A PAT (fine-grained, this repo, Contents: read/write) so the fix
+          # commit triggers CI — pushes made with GITHUB_TOKEN don't, which
+          # would leave a PR's required checks never starting. Falls back to
+          # github.token if the secret isn't set.
+          token: ${{ secrets.AUTOLINT_TOKEN || github.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+      - run: pip install pre-commit
+      # Fetch scenes for models added to (or drop models removed from)
+      # GOVEE_LIGHT_CAPABILITIES; a no-op without registry changes. Runs
+      # first so the hooks below see the regenerated files. If Govee can't be
+      # reached the script writes nothing: the lint fixes are still pushed and
+      # CI's model-scenes test flags the stale file.
+      - name: Regenerate model scenes
+        run: |
+          python scripts/generate_model_scenes.py \
+            || echo "::warning::generate_model_scenes.py failed; model_scenes.json not updated"
+      # Only the hooks that rewrite files. A hook exits non-zero when it
+      # modified something, so failures are ignored here; anything left
+      # unfixable is reported by ci.yml's lint job.
+      # prettier skips .github/workflows/: pushing changes there would need
+      # the token's Workflows permission. ci.yml's lint job still checks
+      # their formatting.
+      - name: Run fixing hooks
+        run: |
+          for hook in black ruff ruff-format generate-supported-devices; do
+            pre-commit run "$hook" --all-files || true
+          done
+          git ls-files -z | grep -zv '^\.github/workflows/' \
+            | xargs -0 pre-commit run prettier --files || true
+      # The fix commit triggers one more run, which finds nothing and stops.
+      - name: Commit and push fixes
+        run: |
+          if git diff --quiet; then
+            echo "Nothing to fix"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898338+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore: auto-fix lint and generated files"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

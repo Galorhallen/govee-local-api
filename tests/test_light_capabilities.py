@@ -1,3 +1,4 @@
+import base64
 from importlib.resources import files
 import json
 import re
@@ -17,6 +18,7 @@ from govee_local_api.light_capabilities import (
     builtin_scenes,
     create_with_capabilities,
 )
+from govee_local_api.message import SegmentColorMessages
 
 
 def test_default_temperature_range():
@@ -34,16 +36,55 @@ def test_every_registered_model_has_a_range():
 @pytest.mark.parametrize(
     "sku,expected_range",
     [
-        ("H6076", (2700, 6500)),
+        ("H6076", (2200, 6500)),
         ("H60A1", (2200, 6500)),
         ("H60A6", (2700, 6500)),
+        ("H1741", (2700, 6500)),
         ("H612F", (2800, 9000)),
         ("H61B3", (2000, 7200)),
+        ("H3A53", (1000, 10000)),
+        ("H6020", (2700, 6500)),
+        ("H607C", (2200, 6500)),
+        ("H60B0", (2700, 6500)),
+        ("H60B2", (2700, 6500)),
+        ("H61E5", (2700, 6500)),
+        ("H7025", (2700, 6500)),
+        ("H8057", (2700, 6500)),
         ("H6006", DEFAULT_TEMPERATURE_RANGE),
     ],
 )
 def test_registered_models_with_a_reported_range(sku, expected_range):
     assert GOVEE_LIGHT_CAPABILITIES[sku].temperature_range == expected_range
+
+
+@pytest.mark.parametrize(
+    "sku,expected_segments",
+    [
+        ("H6020", 15),
+        ("H607C", 13),
+        ("H60B0", 0),
+        ("H60B2", 3),
+        ("H61E5", 15),
+        ("H7025", 15),
+        ("H8057", 4),
+    ],
+)
+def test_registered_models_with_a_reported_segment_count(sku, expected_segments):
+    assert GOVEE_LIGHT_CAPABILITIES[sku].segments_count == expected_segments
+
+
+def test_h7025_supports_white_temperature():
+    features = GOVEE_LIGHT_CAPABILITIES["H7025"].features
+    assert features & GoveeLightFeatures.COLOR_KELVIN_TEMPERATURE
+
+
+def test_h1741_supports_color_temperature_and_brightness_without_segments():
+    capabilities = GOVEE_LIGHT_CAPABILITIES["H1741"]
+    assert capabilities.features & GoveeLightFeatures.COLOR_RGB
+    assert capabilities.features & GoveeLightFeatures.COLOR_KELVIN_TEMPERATURE
+    assert capabilities.features & GoveeLightFeatures.BRIGHTNESS
+    assert not capabilities.features & GoveeLightFeatures.SEGMENT_CONTROL
+    assert capabilities.segments_count == 0
 
 
 def test_custom_temperature_range():
@@ -204,3 +245,51 @@ def test_model_unknown_to_the_scene_library_has_no_scenes():
     capabilities = GOVEE_LIGHT_CAPABILITIES["H6076A"]
     assert capabilities.scenes == {}
     assert capabilities.features & GoveeLightFeatures.COLOR_RGB
+
+
+def test_h3a53_capabilities():
+    capabilities = GOVEE_LIGHT_CAPABILITIES["H3A53"]
+    assert capabilities.features == (
+        GoveeLightFeatures.COLOR_RGB
+        | GoveeLightFeatures.COLOR_KELVIN_TEMPERATURE
+        | GoveeLightFeatures.BRIGHTNESS
+        | GoveeLightFeatures.SEGMENT_CONTROL
+        | GoveeLightFeatures.SCENES
+    )
+    assert capabilities.segments_count == 12
+    assert capabilities.segments[11] == b"\x00\x08"
+    # Its firmware scenes; the rest of its library needs parameter blobs.
+    assert capabilities.scenes == {
+        "white_light": b"\x63",
+        "illumination": b"\x62",
+        "rainbow": b"\x16",
+        "going_home": b"\x02",
+    }
+
+
+def test_h2800_monitor_light_bar():
+    # Box: 2700-6500 K. Segments 1-8 are the front light, 9-16 the rear one;
+    # the white-only desk light is not a colour segment.
+    capabilities = GOVEE_LIGHT_CAPABILITIES["H2800"]
+    assert capabilities.temperature_range == (2700, 6500)
+    assert capabilities.segments_count == 16
+    assert capabilities.segments[8] == b"\x00\x01"
+    assert capabilities.segments[15] == b"\x00\x80"
+    assert capabilities.scenes["sunset"] == b"\x01"
+
+
+def test_h7056_colours_each_of_its_eight_segments():
+    """An H7056 (Outdoor Pathway Lights) is two strings of four bulbs, eight segments,
+    each taking its own colour over LAN: on a real light, segment 2 red is this frame.
+    """
+    capabilities = GOVEE_LIGHT_CAPABILITIES["H7056"]
+    assert capabilities.features & GoveeLightFeatures.SEGMENT_CONTROL
+    assert capabilities.segments_count == 8
+
+    message = SegmentColorMessages(capabilities.segments[1], (255, 0, 0))
+
+    assert message.as_dict()["msg"]["data"]["command"] == [
+        base64.b64encode(
+            bytes.fromhex("33051501ff0000" "0000000000" "0200" "0000000000" "df")
+        ).decode()
+    ]
