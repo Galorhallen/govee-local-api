@@ -38,6 +38,7 @@
     "730bd25c": {"rainbow": 22, "lava": 13, "ripple": 12, "fireworks": 11, "white_light": 23, "reading": 10, "work": 9, "breathe": 8, "gradient": 3, "graffiti": 7, "strike": 6, "gleam": 5, "dripping": 4, "crossing": 21, "night_light": 2},
     "745ab91e": {"sunset": 1, "rainbow": 22, "flowing_light": 72, "breathe": 10, "stacking": 36, "greedy_snake": 37},
     "7977f77d": {"sunrise": 2, "sunset": 1, "rainbow": 30, "white_light": 99, "gradient": 31, "breathe": 32, "cover": 33, "gleam": 34, "blossom": 35, "flowing_light": 36, "twinkle": 37, "graffiti": 38, "spin": 39, "colorful": 40},
+    "7ded193b": {"rainbow": 22, "white_light": 99},
     "83670a26": {"ocean": 32, "forest": 18, "sunset_glow": 27, "rainbow": 22, "leisure": 34, "night_light": 2, "romantic": 7, "breathe": 10, "gradient": 17, "energetic": 16, "christmas": 42, "stacking": 36, "greedy_snake": 37, "bouncing_ball": 38, "strike": 39, "bubble": 40},
     "886cf1c8": {"sunrise": 1, "sunset": 2, "candlelight": 9, "night_light": 14, "work": 11, "leisure": 12},
     "894691c3": {"rainbow": 22, "night_light": 52, "white_light": 99, "work": 50, "reading": 51},
@@ -49,9 +50,11 @@
     "9348fd40": {"rainbow": 22, "sunrise": 2, "sunset": 1, "white_light": 23, "energy_saving": 27, "relax": 28, "warm_welcome": 29, "night_light": 30, "illumination": 31, "work": 32},
     "95561563": {"sunset": 1, "snow_flake": 15, "rainbow": 22, "candlelight": 9, "romantic": 7, "movie": 4, "crossing": 21, "twinkle": 8, "breathe": 10, "energetic": 16},
     "978fa372": {"rainbow": 22, "white_light": 26, "illumination": 25, "new_years": 28},
+    "97bb9f9f": {"bubble": 29, "rainbow": 36, "star": 39, "meteor": 38, "christmas_tree": 31, "countdown": 33, "valentines_day": 34, "aircraft_battle": 35, "ring_toss": 25, "bouncing_ball": 23, "lottery_machine": 24, "poker": 37, "dodging": 28, "maze": 30, "racing": 26, "stack": 32},
     "a0bab2a8": {"steady": 44, "breathe": 10, "starry_sky": 45, "drumming": 43, "twinkle": 8, "candlelight": 9},
     "a3d972d4": {"sunset": 1, "rainbow": 22, "star": 79, "stars": 80, "shiny": 81, "shiny_b": 82, "candlelight": 9, "twinkle": 8, "crossing": 21, "white_light": 99, "movie": 4, "romantic": 7, "breathe": 10, "energetic": 16},
     "a7925dcd": {"ocean": 32, "forest": 18, "sunset_glow": 27, "ripple": 35, "rainbow": 22, "white_light": 99, "leisure": 34, "night_light": 2, "romantic": 7, "fireworks": 41, "breathe": 10, "gradient": 17, "energetic": 16, "christmas": 42, "stacking": 36, "greedy_snake": 37, "bouncing_ball": 38, "strike": 39, "bubble": 40, "crossing": 21},
+    "a879a98d": {"rainbow": 3, "moonlight": 21, "white_light": 99, "leisure": 17, "sleep": 24, "soothing": 23, "moonlight_sprinkles": 19, "dense_fog": 22, "fantasy": 25, "gradient": 1, "breathe": 2, "twinkle": 4, "graffiti": 5, "flow": 6, "alternate": 7, "gleam": 8, "cover": 9, "colorful": 10},
     "a8d00290": {"breathe": 10, "gradient": 17},
     "acf942e5": {"rainbow": 22, "white_light": 99, "fluctuate": 76, "stacking": 36, "gradient": 3},
     "ae54da6e": {"rainbow": 22, "sunset_glow": 27, "snow_flake": 15, "aurora": 28, "forest": 18, "ocean": 32, "fire": 33, "reading": 13, "night_light": 2, "dancing": 31, "breathe": 10, "gradient": 17},
@@ -99,6 +102,7 @@
     "H1630": "894691c3",
     "H16B0": "730bd25c",
     "H16C0": "ae9c5012",
+    "H1771": "7ded193b",
     "H1A43": "13337bdd",
     "H1A45": "febe7fac",
     "H2A40": "19cc122e",
@@ -161,6 +165,7 @@
     "H60B0": "ec6de151",
     "H60B1": "dfc62340",
     "H60B2": "3220df2d",
+    "H60B3": "a879a98d",
     "H60C1": "3ab36776",
     "H610A": "745ab91e",
     "H610B": null,
@@ -318,6 +323,7 @@
     "H70A3": "19cc122e",
     "H70B1": "5946d510",
     "H70B3": "5946d510",
+    "H70B4": "97bb9f9f",
     "H70B5": "681f3088",
     "H70B6": "f06d4f23",
     "H70B8": "3d5cb771",
@@ -359,6 +365,7 @@
     "H8630": "8f6e58f2",
     "H8811": "1fcd53ed",
     "H8840": "d390a335",
-    "H8841": "d390a335"
+    "H8841": "d390a335",
+    "R1630": "894691c3"
   }
 }

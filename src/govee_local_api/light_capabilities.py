@@ -60,18 +60,20 @@ class GoveeLightCapabilities:
         scenes: dict[str, bytes] | None = None,
         temperature_range: tuple[int, int] | None = None,
     ) -> None:
-        self.features = features
-        self.temperature_range = _normalize_temperature_range(temperature_range)
+        self.features: GoveeLightFeatures = features
+        self.temperature_range: GoveeTemperatureRange = _normalize_temperature_range(
+            temperature_range
+        )
         # Copy the inputs: they are module-level shared tables
         # (SEGMENT_CODES / SCENE_CODES), and capability objects are shared
         # across devices — a consumer mutating one instance must not
         # corrupt every other device's capabilities.
-        self.segments = (
+        self.segments: list[bytes] = (
             list(segments)
             if segments and features & GoveeLightFeatures.SEGMENT_CONTROL
             else []
         )
-        self.scenes = (
+        self.scenes: dict[str, bytes] = (
             dict(scenes) if scenes and features & GoveeLightFeatures.SCENES else {}
         )
 
@@ -281,6 +283,9 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H1630": BASIC_CAPABILITIES,
     "H16B0": BASIC_CAPABILITIES,
     "H16C0": create_with_capabilities(True, True, True, 7),
+    "H1771": create_with_capabilities(
+        True, True, True, 4, temperature_range=(1000, 10000)
+    ),
     "H1A43": BASIC_CAPABILITIES,
     "H1A45": BASIC_CAPABILITIES,
     "H2A40": BASIC_CAPABILITIES,
@@ -324,8 +329,8 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H6072": create_with_capabilities(True, True, True, 8),
     "H6073": BASIC_CAPABILITIES,
     "H6076": create_with_capabilities(
-        True, True, True, 7, temperature_range=(2700, 6500)
-    ),  # Issue #271 - range confirmed in the Govee app
+        True, True, True, 7, temperature_range=(2200, 6500)
+    ),  # Issue #271 - 2200-6500K confirmed in Govee app and LAN status
     "H6076A": BASIC_CAPABILITIES,
     "H6078": BASIC_CAPABILITIES,
     "H6079": BASIC_CAPABILITIES,
@@ -351,8 +356,9 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H60B0": BASIC_CAPABILITIES,  # Issue #252 - segments TBD
     "H60B1": create_with_capabilities(True, True, True, 3),
     "H60B2": create_with_capabilities(True, True, True, 3),
+    "H60B3": create_with_capabilities(True, True, True, 3),
     "H60C1": create_with_capabilities(True, True, True, 3),  # Issue #232
-    "H610A": BASIC_CAPABILITIES,
+    "H610A": create_with_capabilities(True, True, True, 12),  # verified over LAN
     "H610B": BASIC_CAPABILITIES,
     "H610E": create_with_capabilities(True, True, True, 7),
     "H610F": create_with_capabilities(True, True, True, 7),
@@ -410,7 +416,7 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H61B3": create_with_capabilities(
         True, True, True, 15, temperature_range=(2000, 7200)
     ),  # Issue #107 - range found by UDP testing
-    "H61B5": BASIC_CAPABILITIES,
+    "H61B5": create_with_capabilities(True, True, True, 15),  # verified over LAN
     "H61B6": BASIC_CAPABILITIES,
     "H61B8": create_with_capabilities(True, True, True, 15),
     "H61B9": BASIC_CAPABILITIES,
@@ -476,7 +482,7 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H7052": create_with_capabilities(True, True, True, 15),
     "H7053": BASIC_CAPABILITIES,
     "H7055": BASIC_CAPABILITIES,
-    "H7056": BASIC_CAPABILITIES,
+    "H7056": create_with_capabilities(True, True, True, 8),  # verified over LAN
     "H7057": BASIC_CAPABILITIES,
     "H7058": BASIC_CAPABILITIES,
     "H705A": BASIC_CAPABILITIES,
@@ -514,6 +520,7 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H70A3": create_with_capabilities(True, True, True, 15),
     "H70B1": BASIC_CAPABILITIES,
     "H70B3": BASIC_CAPABILITIES,
+    "H70B4": BASIC_CAPABILITIES,
     "H70B5": create_with_capabilities(True, True, True, 3),
     "H70B6": BASIC_CAPABILITIES,
     "H70B8": BASIC_CAPABILITIES,
@@ -558,6 +565,7 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H8811": BASIC_CAPABILITIES,
     "H8840": BASIC_CAPABILITIES,
     "H8841": BASIC_CAPABILITIES,
+    "R1630": BASIC_CAPABILITIES,  # Issue #419 - EU variant of H1630
 }
 
 GOVEE_LIGHT_CAPABILITIES = _with_model_scenes(GOVEE_LIGHT_CAPABILITIES)
