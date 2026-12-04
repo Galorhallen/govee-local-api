@@ -278,8 +278,10 @@ def _with_model_scenes(
 GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     # Models with common features
     "H1232": BASIC_CAPABILITIES,
-    "H1250": BASIC_CAPABILITIES,
+    "H1250": create_with_capabilities(True, True, True, 17),  # Issue #352
+    "H1252": create_with_capabilities(True, True, True, 17),  # Issue #354
     "H1270": BASIC_CAPABILITIES,
+    "H12D0": create_with_capabilities(True, True, True, 3),  # Issue #425
     "H1310": BASIC_CAPABILITIES,
     "H1401": BASIC_CAPABILITIES,
     "H14A1": BASIC_CAPABILITIES,
@@ -294,8 +296,10 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H1771": create_with_capabilities(
         True, True, True, 4, temperature_range=(1000, 10000)
     ),
+    "H1A42": create_with_capabilities(True, True, True, 5),  # Issue #363
     "H1A43": BASIC_CAPABILITIES,
     "H1A45": BASIC_CAPABILITIES,
+    "H1AA2": create_with_capabilities(True, True, True, 8),  # Issue #402
     "H1AB1": create_with_capabilities(
         True, True, True, 15
     ),  # HA core #187226 - COB Strip Light 2, new SKU of H6008
@@ -322,13 +326,17 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H6008": BASIC_CAPABILITIES,
     "H600A": BASIC_CAPABILITIES,
     "H600D": BASIC_CAPABILITIES,
+    "H6010": create_with_capabilities(
+        True, True, True, 0, temperature_range=(2700, 6500)
+    ),  # Issues #303, #405 - BR30 bulb, 2700-6500 K per Govee
     "H601A": BASIC_CAPABILITIES,  # Issue #129
     "H601B": BASIC_CAPABILITIES,
+    "H601C": BASIC_CAPABILITIES,  # Issue #325
     "H6020": create_with_capabilities(
         True, True, True, 15, temperature_range=(2700, 6500)
     ),  # 15 segments and range from the Govee Cloud API
     "H6022": BASIC_CAPABILITIES,
-    "H6038": BASIC_CAPABILITIES,
+    "H6038": create_with_capabilities(True, True, True, 12),  # Issue #361
     "H6039": create_with_capabilities(True, True, True, 12),
     "H6042": create_with_capabilities(True, True, True, 5),
     "H6043": create_with_capabilities(
@@ -495,7 +503,7 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
         True, True, True, 15, temperature_range=(2700, 6500)
     ),  # Issues #163, #209 - white temperature works over LAN (colorwc),
     # range from the Cloud API
-    "H7026": create_with_capabilities(True, False, True, 15),
+    "H7026": create_with_capabilities(True, True, True, 15),  # Issue #233
     "H7027": BASIC_CAPABILITIES,
     "H7028": BASIC_CAPABILITIES,
     "H702A": create_with_capabilities(
@@ -611,6 +619,8 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "R1630": create_with_capabilities(
         True, True, True, 4
     ),  # Issue #419 - EU variant of H1630
+    "R6871": BASIC_CAPABILITIES,  # Issue #424 - regulatory SKU of H6871
+    "R707A": BASIC_CAPABILITIES,  # Issue #368 - retail variant of H707A
 }
 
 GOVEE_LIGHT_CAPABILITIES = _with_model_scenes(GOVEE_LIGHT_CAPABILITIES)
