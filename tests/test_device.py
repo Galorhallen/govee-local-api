@@ -179,11 +179,6 @@ class TestDeviceTemperatureRange(unittest.TestCase):
 
         assert device.temperature_range == DEFAULT_TEMPERATURE_RANGE
 
-    def test_device_without_capabilities_falls_back_to_the_default_range(self):
-        device = self._device(None)
-
-        assert device.temperature_range == DEFAULT_TEMPERATURE_RANGE
-
 
 class TestControllerTemperatureRange(unittest.TestCase):
     def setUp(self):
@@ -221,6 +216,35 @@ class TestControllerTemperatureRange(unittest.TestCase):
         assert self._sent_temperature(device, 2000) == 2700
         assert self._sent_temperature(device, 9000) == 6500
         assert self._sent_temperature(device, 4000) == 4000
+
+    def test_h1741_temperature_commands_match_its_hardware_range(self):
+        # The H1741 silently ignores out-of-range Kelvin values instead of
+        # clamping them itself, so they must be clamped before sending.
+        device = GoveeDevice(
+            self.controller,
+            "192.168.1.100",
+            "AA:BB:CC:DD:EE:FF",
+            "H1741",
+            GOVEE_LIGHT_CAPABILITIES["H1741"],
+        )
+
+        assert self._sent_temperature(device, 2000) == 2700
+        assert self._sent_temperature(device, 9000) == 6500
+        assert self._sent_temperature(device, 4000) == 4000
+
+    def test_h3a53_accepts_its_full_1000_to_10000_k_range(self):
+        device = GoveeDevice(
+            self.controller,
+            "192.168.1.100",
+            "AA:BB:CC:DD:EE:FF",
+            "H3A53",
+            GOVEE_LIGHT_CAPABILITIES["H3A53"],
+        )
+
+        assert self._sent_temperature(device, 1000) == 1000
+        assert self._sent_temperature(device, 10000) == 10000
+        assert self._sent_temperature(device, 500) == 1000
+        assert self._sent_temperature(device, 12000) == 10000
 
     def test_set_color_clamps_to_the_default_range(self):
         device = GoveeDevice(

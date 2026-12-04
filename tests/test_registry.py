@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import Mock
 from govee_local_api.device_registry import DeviceRegistry
+from govee_local_api.light_capabilities import ON_OFF_CAPABILITIES
 from govee_local_api.device import GoveeDevice
 from govee_local_api.controller import GoveeController
 
@@ -28,7 +29,9 @@ class TestDeviceRegistry(unittest.TestCase):
 
     def test_discovery_custom_device(self):
         self.registry.add_device_to_queue("192.168.1.2")
-        GoveeDevice(self._mock_controller, "192.168.1.2", "device2", "sku2", None)
+        GoveeDevice(
+            self._mock_controller, "192.168.1.2", "device2", "sku2", ON_OFF_CAPABILITIES
+        )
         assert "192.168.1.2" in self.registry.devices_queue
 
     def test_claim_queued_address(self):

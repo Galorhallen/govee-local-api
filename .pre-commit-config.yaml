@@ -56,9 +56,22 @@ repos:
       - id: mypy
         name: mypy (strict, package)
         files: ^src/
-        args: [--strict, --ignore-missing-imports, --scripts-are-modules]
+        args:
+          [
+            --strict,
+            --warn-unreachable,
+            --ignore-missing-imports,
+            --scripts-are-modules,
+          ]
   - repo: local
     hooks:
+      # Every symbol the package exports must have a declared type (py.typed).
+      - id: pyright-verifytypes
+        name: pyright --verifytypes (public API fully typed)
+        entry: uv run --locked pyright --verifytypes govee_local_api --ignoreexternal
+        language: system
+        files: ^src/
+        pass_filenames: false
       - id: generate-supported-devices
         name: Generate SUPPORTED_DEVICES.md
         entry: python scripts/generate_supported_devices.py
