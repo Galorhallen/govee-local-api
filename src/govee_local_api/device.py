@@ -3,10 +3,17 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 from datetime import datetime, timezone
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from .light_capabilities import GoveeLightCapabilities, ON_OFF_CAPABILITIES
+from .light_capabilities import (
+    GoveeLightCapabilities,
+    GoveeTemperatureRange,
+    ON_OFF_CAPABILITIES,
+)
 from .message import DevStatusResponse
+
+if TYPE_CHECKING:
+    from .controller import GoveeController
 
 
 class GoveeSegment:
@@ -24,7 +31,7 @@ class GoveeSegment:
 class GoveeDevice:
     def __init__(
         self,
-        controller,
+        controller: GoveeController,
         ip: str,
         fingerprint: str,
         sku: str,
@@ -46,7 +53,7 @@ class GoveeDevice:
         self.is_manual: bool = False
 
     @property
-    def controller(self):
+    def controller(self) -> GoveeController:
         return self._controller
 
     @property
@@ -93,6 +100,11 @@ class GoveeDevice:
         return self._temperature_color
 
     @property
+    def temperature_range(self) -> GoveeTemperatureRange:
+        """Kelvin range this device model accepts for white light."""
+        return self._capabilities.temperature_range
+
+    @property
     def update_callback(self) -> Callable[[GoveeDevice], None] | None:
         return self._update_callback
 
@@ -136,6 +148,7 @@ class GoveeDevice:
         rgb = (red, green, blue)
         await self._controller.set_color(self, rgb=rgb, temperature=None)
         self._rgb_color = rgb
+        self._temperature_color = 0
 
     async def set_temperature(self, temperature: int) -> None:
         await self._controller.set_color(self, temperature=temperature, rgb=None)
@@ -143,6 +156,9 @@ class GoveeDevice:
 
     async def set_scene(self, scene: str) -> None:
         await self._controller.set_scene(self, scene)
+
+    async def set_scene_code(self, scene_code: int, scene_param: bytes = b"") -> None:
+        await self._controller.set_scene_code(self, scene_code, scene_param)
 
     async def send_raw_command(self, command: str) -> None:
         await self._controller.send_raw_command(self, command)
