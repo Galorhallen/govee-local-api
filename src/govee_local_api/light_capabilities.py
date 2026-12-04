@@ -283,6 +283,9 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H1630": create_with_capabilities(True, True, True, 4),
     "H16B0": BASIC_CAPABILITIES,
     "H16C0": create_with_capabilities(True, True, True, 7),
+    "H1741": create_with_capabilities(
+        True, True, True, 0, temperature_range=(2700, 6500)
+    ),
     "H1771": create_with_capabilities(
         True, True, True, 4, temperature_range=(1000, 10000)
     ),
