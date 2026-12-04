@@ -208,6 +208,17 @@ def test_model_unknown_to_the_scene_library_has_no_scenes():
     assert capabilities.features & GoveeLightFeatures.COLOR_RGB
 
 
+def test_h2800_monitor_light_bar():
+    # Box: 2700-6500 K. Segments 1-8 are the front light, 9-16 the rear one;
+    # the white-only desk light is not a colour segment.
+    capabilities = GOVEE_LIGHT_CAPABILITIES["H2800"]
+    assert capabilities.temperature_range == (2700, 6500)
+    assert capabilities.segments_count == 16
+    assert capabilities.segments[8] == b"\x00\x01"
+    assert capabilities.segments[15] == b"\x00\x80"
+    assert capabilities.scenes["sunset"] == b"\x01"
+
+
 def test_h7056_colours_each_of_its_eight_segments():
     """An H7056 (Outdoor Pathway Lights) is two strings of four bulbs, eight segments,
     each taking its own colour over LAN: on a real light, segment 2 red is this frame.

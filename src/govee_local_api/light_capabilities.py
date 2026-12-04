@@ -288,6 +288,11 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     ),
     "H1A43": BASIC_CAPABILITIES,
     "H1A45": BASIC_CAPABILITIES,
+    # Monitor light bar: segments 1-8 front, 9-16 rear; the desk light is
+    # white only and follows power, brightness and colour temperature.
+    "H2800": create_with_capabilities(
+        True, True, True, 16, temperature_range=(2700, 6500)
+    ),
     "H2A40": BASIC_CAPABILITIES,
     "H2A41": BASIC_CAPABILITIES,
     "H3200": BASIC_CAPABILITIES,
