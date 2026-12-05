@@ -619,6 +619,9 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "R1630": create_with_capabilities(
         True, True, True, 4
     ),  # Issue #419 - EU variant of H1630
+    "R16D0": create_with_capabilities(
+        True, True, True, 14, temperature_range=(2700, 6500)
+    ),  # Floor Lamp Original - range from the product listing
     "R6871": BASIC_CAPABILITIES,  # Issue #424 - regulatory SKU of H6871
     "R707A": BASIC_CAPABILITIES,  # Issue #368 - retail variant of H707A
 }
