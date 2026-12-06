@@ -316,6 +316,12 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H3510": BASIC_CAPABILITIES,
     "H3511": BASIC_CAPABILITIES,
     "H3751": BASIC_CAPABILITIES,
+    # Permanent Outdoor Lights 2 Pro, 100 ft (Issue #434). The 42-light
+    # sibling of the H3A53: Govee's scene library for it is identical. The
+    # 1000-10000 K range is Govee's spec; the segment count is unconfirmed.
+    "H3A51": create_with_capabilities(
+        True, True, True, 12, temperature_range=(1000, 10000)
+    ),
     # Permanent Outdoor Lights 2 Pro (Issue #385). 12 segments and a
     # 1000-10000 K white range, confirmed on the device and by Govee's API.
     "H3A53": create_with_capabilities(

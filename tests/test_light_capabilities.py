@@ -42,6 +42,7 @@ def test_every_registered_model_has_a_range():
         ("H1741", (2700, 6500)),
         ("H612F", (2800, 9000)),
         ("H61B3", (2000, 7200)),
+        ("H3A51", (1000, 10000)),
         ("H3A53", (1000, 10000)),
         ("H6020", (2700, 6500)),
         ("H607C", (2200, 6500)),
@@ -247,8 +248,9 @@ def test_model_unknown_to_the_scene_library_has_no_scenes():
     assert capabilities.features & GoveeLightFeatures.COLOR_RGB
 
 
-def test_h3a53_capabilities():
-    capabilities = GOVEE_LIGHT_CAPABILITIES["H3A53"]
+@pytest.mark.parametrize("sku", ["H3A51", "H3A53"])
+def test_permanent_outdoor_lights_2_pro_capabilities(sku):
+    capabilities = GOVEE_LIGHT_CAPABILITIES[sku]
     assert capabilities.features == (
         GoveeLightFeatures.COLOR_RGB
         | GoveeLightFeatures.COLOR_KELVIN_TEMPERATURE
