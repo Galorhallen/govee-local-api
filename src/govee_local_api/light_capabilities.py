@@ -300,6 +300,7 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H1A43": BASIC_CAPABILITIES,
     "H1A45": BASIC_CAPABILITIES,
     "H1AA2": create_with_capabilities(True, True, True, 8),  # Issue #402
+    "H1AA5": create_with_capabilities(True, True, True, 10),
     "H1AB1": create_with_capabilities(
         True, True, True, 15
     ),  # HA core #187226 - COB Strip Light 2, new SKU of H6008
