@@ -40,6 +40,7 @@ def test_every_registered_model_has_a_range():
         ("H60A1", (2200, 6500)),
         ("H60A6", (2700, 6500)),
         ("H1741", (2700, 6500)),
+        ("H14C2", (2000, 6500)),
         ("H612F", (2800, 9000)),
         ("H61B3", (2000, 7200)),
         ("H3A53", (1000, 10000)),
@@ -80,6 +81,15 @@ def test_h7025_supports_white_temperature():
 
 def test_h1741_supports_color_temperature_and_brightness_without_segments():
     capabilities = GOVEE_LIGHT_CAPABILITIES["H1741"]
+    assert capabilities.features & GoveeLightFeatures.COLOR_RGB
+    assert capabilities.features & GoveeLightFeatures.COLOR_KELVIN_TEMPERATURE
+    assert capabilities.features & GoveeLightFeatures.BRIGHTNESS
+    assert not capabilities.features & GoveeLightFeatures.SEGMENT_CONTROL
+    assert capabilities.segments_count == 0
+
+
+def test_h14c2_supports_color_temperature_and_brightness_without_segments():
+    capabilities = GOVEE_LIGHT_CAPABILITIES["H14C2"]
     assert capabilities.features & GoveeLightFeatures.COLOR_RGB
     assert capabilities.features & GoveeLightFeatures.COLOR_KELVIN_TEMPERATURE
     assert capabilities.features & GoveeLightFeatures.BRIGHTNESS
