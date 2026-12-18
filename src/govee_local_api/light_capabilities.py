@@ -375,7 +375,9 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H608B": create_with_capabilities(True, True, True, 15),
     "H608C": BASIC_CAPABILITIES,
     "H608D": BASIC_CAPABILITIES,
-    "H6093": create_with_capabilities(False, True, True, 0),
+    "H6093": create_with_capabilities(
+        True, True, True, 0
+    ),  # Star Light Projector: takes and reports RGB over LAN (colorwc)
     "H6094": BASIC_CAPABILITIES,
     "H6095": BASIC_CAPABILITIES,
     "H609D": BASIC_CAPABILITIES,

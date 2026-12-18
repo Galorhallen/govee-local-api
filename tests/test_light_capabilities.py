@@ -87,6 +87,16 @@ def test_h1741_supports_color_temperature_and_brightness_without_segments():
     assert capabilities.segments_count == 0
 
 
+def test_h6093_star_light_projector_supports_rgb():
+    """On a real H6093, colorwc with an RGB colour and 0 K shows that colour,
+    and devStatus reports it back with colorTemInKelvin 0."""
+    capabilities = GOVEE_LIGHT_CAPABILITIES["H6093"]
+    assert capabilities.features & GoveeLightFeatures.COLOR_RGB
+    assert capabilities.features & GoveeLightFeatures.COLOR_KELVIN_TEMPERATURE
+    assert capabilities.features & GoveeLightFeatures.BRIGHTNESS
+    assert capabilities.segments_count == 0
+
+
 def test_custom_temperature_range():
     capabilities = create_with_capabilities(
         True, True, True, 0, True, temperature_range=(2700, 6500)
