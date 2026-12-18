@@ -85,7 +85,7 @@ Color temperature defaults to 2000-9000 K; models with a narrower or wider range
 | H608B | ✅ | ✅ | 2000-9000 | ✅ | 15 | sunset, rainbow, work, movie, romantic |
 | H608C | ✅ | ✅ | 2000-9000 | ✅ | - | sunset, rainbow, work, movie, romantic |
 | H608D | ✅ | ✅ | 2000-9000 | ✅ | - | sunset, rainbow, work, movie, romantic |
-| H6093 | ❌ | ✅ | 2000-9000 | ✅ | - | white_light |
+| H6093 | ✅ | ✅ | 2000-9000 | ✅ | - | white_light |
 | H6094 | ✅ | ✅ | 2000-9000 | ✅ | - | white_light |
 | H6095 | ✅ | ✅ | 2000-9000 | ✅ | - | white_light |
 | H609D | ✅ | ✅ | 2000-9000 | ✅ | - | dusk, milky_way, awakening, interstellar_travel, big_universe, space_walk |
