@@ -592,7 +592,9 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
         True, True, True, 4, temperature_range=(2700, 6500)
     ),  # Outdoor Flood Lights 2 (4 heads): range from the Govee Cloud API; the
     # generic segment command sets each head over the LAN (checked by `aa a5` readback)
-    "H805A": BASIC_CAPABILITIES,
+    # 4 lights per segment; segments 1-6 confirmed on a 24-light string.
+    # The full count is not confirmed. 15 is a conservative value.
+    "H805A": create_with_capabilities(True, True, True, 15),
     "H805B": BASIC_CAPABILITIES,
     "H805C": create_with_capabilities(True, True, True, 9),
     "H805D": create_with_capabilities(

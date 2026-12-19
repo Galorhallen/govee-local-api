@@ -10,7 +10,7 @@ from govee_local_api.light_capabilities import (
     GOVEE_LIGHT_CAPABILITIES,
     create_with_capabilities,
 )
-from govee_local_api.message import ScanResponse
+from govee_local_api.message import ScanResponse, SegmentPatternMessage
 
 
 class TestGoveeDevice(unittest.TestCase):
@@ -257,3 +257,94 @@ class TestControllerTemperatureRange(unittest.TestCase):
 
         assert self._sent_temperature(device, 99999) == 9000
         assert self._sent_temperature(device, 1) == 2000
+
+
+class TestControllerSetSegmentPattern(unittest.TestCase):
+    """set_segment_pattern() repeats the colors along the segments."""
+
+    RED = (255, 0, 0)
+    GREEN = (0, 255, 0)
+    BLUE = (0, 0, 255)
+    YELLOW = (255, 200, 0)
+
+    def setUp(self):
+        self.controller = GoveeController.__new__(GoveeController)
+        self.controller._send_message = Mock()
+        self.controller._logger = Mock()
+        self.device = self._device(create_with_capabilities(True, True, True, 6))
+
+    def _device(self, capabilities):
+        return GoveeDevice(
+            self.controller, "192.168.1.100", "AA:BB", "H805A", capabilities
+        )
+
+    def _sent(self, colors, device=None):
+        asyncio.run(self.controller.set_segment_pattern(device or self.device, colors))
+        return self.controller._send_message.call_args[0][0]
+
+    def test_colors_repeat_along_the_segments_in_one_message(self):
+        message = self._sent([self.RED, self.GREEN, self.BLUE, self.YELLOW])
+
+        # Segments 1 and 5 are red, 2 and 6 green, 3 blue, 4 yellow.
+        expected = SegmentPatternMessage(
+            [
+                (b"\x11\x00", self.RED),
+                (b"\x22\x00", self.GREEN),
+                (b"\x04\x00", self.BLUE),
+                (b"\x08\x00", self.YELLOW),
+            ]
+        )
+        assert message.as_dict() == expected.as_dict()
+        self.controller._send_message.assert_called_once()
+
+    def test_one_color_covers_every_segment(self):
+        message = self._sent([self.RED])
+
+        expected = SegmentPatternMessage([(b"\x3f\x00", self.RED)])
+        assert message.as_dict() == expected.as_dict()
+
+    def test_repeated_color_shares_one_frame(self):
+        message = self._sent([self.RED, self.GREEN, self.RED])
+
+        expected = SegmentPatternMessage(
+            [(b"\x2d\x00", self.RED), (b"\x12\x00", self.GREEN)]
+        )
+        assert message.as_dict() == expected.as_dict()
+
+    def test_segments_in_the_second_mask_byte_are_addressed(self):
+        device = self._device(create_with_capabilities(True, True, True, 15))
+
+        message = self._sent([self.RED, self.GREEN], device)
+
+        expected = SegmentPatternMessage(
+            [(b"\x55\x55", self.RED), (b"\xaa\x2a", self.GREEN)]
+        )
+        assert message.as_dict() == expected.as_dict()
+
+    def test_no_colors_sends_nothing(self):
+        asyncio.run(self.controller.set_segment_pattern(self.device, []))
+
+        self.controller._send_message.assert_not_called()
+
+    def test_device_without_segments_sends_nothing(self):
+        device = self._device(create_with_capabilities(True, True, True, 0))
+
+        asyncio.run(self.controller.set_segment_pattern(device, [self.RED]))
+
+        self.controller._send_message.assert_not_called()
+
+    def test_device_without_capabilities_sends_nothing(self):
+        device = self._device(None)
+
+        asyncio.run(self.controller.set_segment_pattern(device, [self.RED]))
+
+        self.controller._send_message.assert_not_called()
+
+    def test_device_method_delegates_to_the_controller(self):
+        controller = Mock(spec=GoveeController)
+        controller.set_segment_pattern = AsyncMock()
+        device = GoveeDevice(controller, "192.168.1.100", "AA:BB", "H805A", None)
+
+        asyncio.run(device.set_segment_pattern([self.RED]))
+
+        controller.set_segment_pattern.assert_awaited_once_with(device, [self.RED])
