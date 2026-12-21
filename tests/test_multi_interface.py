@@ -10,6 +10,7 @@ Parsing of CIDR / netmask strings is covered separately in
 from __future__ import annotations
 
 import asyncio
+from datetime import UTC
 import json
 import socket
 import unittest
@@ -17,6 +18,7 @@ from unittest.mock import Mock
 
 from govee_local_api.controller import GoveeController, _Endpoint
 from govee_local_api.device import GoveeDevice
+from govee_local_api.errors import GoveeNotConnectedError
 from govee_local_api.light_capabilities import ON_OFF_CAPABILITIES
 
 
@@ -33,6 +35,8 @@ def _attach_transports(controller, count):
     """Attach ``count`` mock endpoints (paired with the first ``count``
     configured addresses) and return their transports."""
     transports = [Mock(name=f"transport{i}") for i in range(count)]
+    for transport in transports:
+        transport.is_closing.return_value = False
     controller._endpoints = [
         _Endpoint(
             listener.address, listener.network, transport, Mock(name=f"protocol{i}")
@@ -251,7 +255,7 @@ class TestTransportSelectionEdgeCases(unittest.TestCase):
 
     def test_no_transports_raises(self):
         controller = _make_controller(["192.168.1.100/24"])
-        with self.assertRaises(RuntimeError):
+        with self.assertRaises(GoveeNotConnectedError):
             controller._get_best_transport_for_ip("192.168.1.50")
 
     def test_invalid_target_ip_returns_first(self):
@@ -693,9 +697,9 @@ class TestRediscoveryRefreshesLastseen(unittest.TestCase):
         )
         controller._registry.add_discovered_device(device)
         # Backdate lastseen so we can verify it actually got refreshed.
-        from datetime import datetime, timedelta, timezone
+        from datetime import datetime, timedelta
 
-        old = datetime.now(timezone.utc) - timedelta(seconds=60)
+        old = datetime.now(UTC) - timedelta(seconds=60)
         device._lastseen = old
         return controller, device, old
 
@@ -836,11 +840,11 @@ class TestEvictionDoesNotDanglePointer(unittest.TestCase):
     evicted device; that should be a harmless no-op, not AttributeError."""
 
     def _evict_device(self, controller, device):
-        from datetime import datetime, timedelta, timezone
+        from datetime import datetime, timedelta
 
         controller._registry.add_discovered_device(device)
         # Force eviction by backdating lastseen.
-        device._lastseen = datetime.now(timezone.utc) - timedelta(
+        device._lastseen = datetime.now(UTC) - timedelta(
             seconds=controller._evict_interval + 1
         )
         controller._evict()
@@ -860,8 +864,8 @@ class TestEvictionDoesNotDanglePointer(unittest.TestCase):
 
     def test_evicted_device_command_does_not_raise(self):
         """Calling turn_on() on an evicted device must not AttributeError.
-        With no transports attached it is a silent no-op, which is the
-        correct behavior for fire-and-forget UDP after shutdown/eviction."""
+        With no transports attached it raises GoveeNotConnectedError so the
+        caller learns the command was not sent."""
         controller = _make_controller(["192.168.1.100/24"])
         device = GoveeDevice(
             controller, "192.168.1.42", "fp-x", "H6008", ON_OFF_CAPABILITIES
@@ -869,9 +873,9 @@ class TestEvictionDoesNotDanglePointer(unittest.TestCase):
 
         self._evict_device(controller, device)
 
-        # No exception — and since no transports are attached, sendto is
-        # never called.
-        asyncio.run(device.turn_on())
+        with self.assertRaises(GoveeNotConnectedError):
+            asyncio.run(device.turn_on())
+        self.assertFalse(device.on)
 
 
 class TestManualDeviceEvictionRequeue(unittest.TestCase):
@@ -880,13 +884,13 @@ class TestManualDeviceEvictionRequeue(unittest.TestCase):
     gone until the user re-adds it."""
 
     def _add_expired_device(self, controller, ip, fingerprint, manual):
-        from datetime import datetime, timedelta, timezone
+        from datetime import datetime, timedelta
 
         device = GoveeDevice(controller, ip, fingerprint, "H6008", ON_OFF_CAPABILITIES)
         device.is_manual = manual
         controller._registry.add_discovered_device(device)
         # Force eviction by backdating lastseen.
-        device._lastseen = datetime.now(timezone.utc) - timedelta(
+        device._lastseen = datetime.now(UTC) - timedelta(
             seconds=controller._evict_interval + 1
         )
         return device
@@ -999,11 +1003,11 @@ class TestEvictionTimer(unittest.TestCase):
     answers — exactly when eviction matters most."""
 
     def _expired_device(self, controller, ip, fingerprint):
-        from datetime import datetime, timedelta, timezone
+        from datetime import datetime, timedelta
 
         device = GoveeDevice(controller, ip, fingerprint, "H6008", ON_OFF_CAPABILITIES)
         controller._registry.add_discovered_device(device)
-        device._lastseen = datetime.now(timezone.utc) - timedelta(
+        device._lastseen = datetime.now(UTC) - timedelta(
             seconds=controller._evict_interval + 1
         )
         return device

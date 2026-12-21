@@ -2,20 +2,23 @@ from importlib.metadata import PackageNotFoundError, version
 
 from .controller import GoveeController
 from .device import GoveeDevice
+from .errors import GoveeError, GoveeNotConnectedError
 from .light_capabilities import (
     DEFAULT_TEMPERATURE_RANGE,
-    GoveeLightFeatures,
     GoveeLightCapabilities,
+    GoveeLightFeatures,
     GoveeTemperatureRange,
 )
 
 __all__ = [
+    "DEFAULT_TEMPERATURE_RANGE",
     "GoveeController",
     "GoveeDevice",
-    "GoveeLightFeatures",
+    "GoveeError",
     "GoveeLightCapabilities",
+    "GoveeLightFeatures",
+    "GoveeNotConnectedError",
     "GoveeTemperatureRange",
-    "DEFAULT_TEMPERATURE_RANGE",
 ]
 
 try:
