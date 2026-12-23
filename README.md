@@ -212,6 +212,26 @@ await device.set_scene_code(8)   # a scene without parameters
 Obtaining the library is outside the scope of this package. The encoding is the
 one used by [govee2mqtt](https://github.com/wez/govee2mqtt).
 
+### Music Modes
+
+`set_music_mode()` starts a mode that reacts to sound through the light's
+built-in microphone. The model's modes are listed in
+`device.capabilities.music_effects`; only the H6076 is enabled so far, the one
+model they have been tested on. The sensitivity goes from 0 to 99 (the default
+is 99).
+
+```python
+await device.set_music_mode("music_torch", sensitivity=50)
+```
+
+Some modes use a color palette. It is deliberately fixed to the seven colors the
+Govee app sent when the commands were captured, from red to violet.
+
+The commands come from
+[ha-govee-local-segments](https://github.com/scroom/ha-govee-local-segments) and
+the meaning of their bytes from
+[ha-govee-led-ble](https://github.com/teh-hippo/ha-govee-led-ble).
+
 ## Documentation
 
 - **[Supported Devices](SUPPORTED_DEVICES.md)** - Auto-generated list of known device models and their capabilities

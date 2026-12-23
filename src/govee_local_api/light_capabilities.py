@@ -3,6 +3,8 @@ from importlib.resources import files
 import json
 from typing import NamedTuple
 
+from .music import MUSIC_EFFECTS, MusicEffect
+
 
 class GoveeTemperatureRange(NamedTuple):
     """Kelvin range supported by a device's white/color-temperature mode."""
@@ -23,6 +25,7 @@ class GoveeLightFeatures(IntFlag):
     BRIGHTNESS = 0x04
     SEGMENT_CONTROL = 0x08
     SCENES = 0x10
+    MUSIC = 0x20
 
 
 COMMON_FEATURES: GoveeLightFeatures = (
@@ -59,6 +62,7 @@ class GoveeLightCapabilities:
         segments: list[bytes] | None = None,
         scenes: dict[str, bytes] | None = None,
         temperature_range: tuple[int, int] | None = None,
+        music_effects: dict[str, MusicEffect] | None = None,
     ) -> None:
         self.features: GoveeLightFeatures = features
         self.temperature_range: GoveeTemperatureRange = _normalize_temperature_range(
@@ -76,6 +80,11 @@ class GoveeLightCapabilities:
         self.scenes: dict[str, bytes] = (
             dict(scenes) if scenes and features & GoveeLightFeatures.SCENES else {}
         )
+        self.music_effects: dict[str, MusicEffect] = (
+            dict(music_effects)
+            if music_effects and features & GoveeLightFeatures.MUSIC
+            else {}
+        )
 
     @property
     def segments_count(self) -> int:
@@ -89,14 +98,16 @@ class GoveeLightCapabilities:
         return (
             f"GoveeLightCapabilities(features={self.features!r}, "
             f"segments={self.segments!r}, scenes={self.scenes!r}, "
-            f"temperature_range={self.temperature_range!r})"
+            f"temperature_range={self.temperature_range!r}, "
+            f"music_effects={self.music_effects!r})"
         )
 
     def __str__(self) -> str:
         return (
             f"GoveeLightCapabilities(features={self.features!r}, "
             f"segments={len(self.segments)}, scenes={len(self.scenes)}, "
-            f"temperature_range={tuple(self.temperature_range)})"
+            f"temperature_range={tuple(self.temperature_range)}, "
+            f"music_effects={len(self.music_effects)})"
         )
 
 
@@ -160,6 +171,7 @@ def create_with_capabilities(
     segments: int,
     scenes: bool | dict[str, bytes] = False,
     temperature_range: tuple[int, int] | None = None,
+    music: bool = False,
 ) -> GoveeLightCapabilities:
     """Build capabilities for a model.
 
@@ -167,7 +179,8 @@ def create_with_capabilities(
     SCENE_CODES set) or an explicit ``{name: code}`` dict for models that
     only honour a subset; an empty dict means no scene support. Entries in
     GOVEE_LIGHT_CAPABILITIES leave it out: their scenes come from
-    model_scenes.json.
+    model_scenes.json. ``music`` advertises MUSIC_EFFECTS, the music modes
+    captured for the H6076.
     """
     features: GoveeLightFeatures = GoveeLightFeatures(0)
     segments_codes = []
@@ -189,12 +202,15 @@ def create_with_capabilities(
         scene_codes = SCENE_CODES if scenes else {}
     if scene_codes:
         features = features | GoveeLightFeatures.SCENES
+    if music:
+        features = features | GoveeLightFeatures.MUSIC
 
     return GoveeLightCapabilities(
         features,
         segments_codes,
         scene_codes,
         temperature_range,
+        MUSIC_EFFECTS if music else None,
     )
 
 
@@ -265,7 +281,11 @@ def _with_model_scenes(
             if scenes:
                 features |= GoveeLightFeatures.SCENES
             shared[key] = GoveeLightCapabilities(
-                features, base.segments, scenes, base.temperature_range
+                features,
+                base.segments,
+                scenes,
+                base.temperature_range,
+                base.music_effects,
             )
         result[sku] = shared[key]
     return result
@@ -361,7 +381,7 @@ GOVEE_LIGHT_CAPABILITIES: dict[str, GoveeLightCapabilities] = {
     "H6072": create_with_capabilities(True, True, True, 8),
     "H6073": BASIC_CAPABILITIES,
     "H6076": create_with_capabilities(
-        True, True, True, 7, temperature_range=(2200, 6500)
+        True, True, True, 7, temperature_range=(2200, 6500), music=True
     ),  # Issue #271 - 2200-6500K confirmed in Govee app and LAN status
     "H6076A": BASIC_CAPABILITIES,
     "H6078": BASIC_CAPABILITIES,

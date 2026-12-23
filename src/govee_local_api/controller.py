@@ -23,6 +23,7 @@ from .message import (
     HexMessage,
     BrightnessMessage,
     ColorMessage,
+    MusicModeMessage,
     SceneCodeMessage,
     SceneMessages,
     GoveeMessage,
@@ -763,6 +764,18 @@ class GoveeController:
             self._logger.warning("Scenes are not supported by device %s", device)
             return
         self._send_message(SceneCodeMessage(scene_code, scene_param), device)
+
+    async def set_music_mode(
+        self, device: GoveeDevice, effect: str, sensitivity: int = 99
+    ) -> None:
+        """Start a music mode by name, with a sensitivity from 0 to 99."""
+        music_effect = device.capabilities.music_effects.get(effect)
+        if music_effect is None:
+            self._logger.warning(
+                "Music mode %s is not available for device %s", effect, device
+            )
+            return
+        self._send_message(MusicModeMessage(music_effect, sensitivity), device)
 
     async def set_brightness(self, device: GoveeDevice, brightness: int) -> None:
         self._send_message(BrightnessMessage(brightness), device)

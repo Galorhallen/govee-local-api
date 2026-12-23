@@ -160,6 +160,9 @@ class GoveeDevice:
     async def set_scene_code(self, scene_code: int, scene_param: bytes = b"") -> None:
         await self._controller.set_scene_code(self, scene_code, scene_param)
 
+    async def set_music_mode(self, effect: str, sensitivity: int = 99) -> None:
+        await self._controller.set_music_mode(self, effect, sensitivity)
+
     async def send_raw_command(self, command: str) -> None:
         await self._controller.send_raw_command(self, command)
 
