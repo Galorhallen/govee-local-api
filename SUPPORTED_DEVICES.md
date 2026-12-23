@@ -9,6 +9,8 @@ Scenes are each model's firmware scenes from Govee's per-model scene library (ge
 
 Color temperature defaults to 2000-9000 K; models with a narrower or wider range declare their own.
 
+Music modes (`set_music_mode()`) are enabled only for models they have been tested on: H6076.
+
 | Model | RGB | Color Temperature | Temperature Range (K) | Brightness | Segments | Scenes |
 | ----- | --- | ----------------- | --------------------- | ---------- | -------- | ------ |
 | H1232 | ✅ | ✅ | 2000-9000 | ✅ | - | white_light, illumination |

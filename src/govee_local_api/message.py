@@ -5,6 +5,7 @@ import json
 from typing import Any, TypeVar
 
 from .light_capabilities import DEFAULT_TEMPERATURE_RANGE
+from .music import MusicEffect
 
 
 class GoveeMessage:
@@ -103,6 +104,8 @@ class ColorMessage(GoveeMessage):
 class PtRealMessage(GoveeMessage):
     command = "ptReal"
 
+    FRAME_PAYLOAD_SIZE = 19  # 20-byte BLE frame minus the checksum byte
+
     def __init__(self, data: list[bytes], do_checksum: bool = True) -> None:
         checksumed_data: list[str] = (
             [
@@ -121,6 +124,30 @@ class PtRealMessage(GoveeMessage):
         for byte in data:
             xor_result ^= byte
         return data + xor_result.to_bytes(1, "big")
+
+    @classmethod
+    def _parameter_frames(cls, kind: int, params: bytes) -> list[bytes]:
+        # Header a3 00 01 <frame count> <kind>, then the parameter bytes; every
+        # further frame starts with a3 <frame index>. The kind is 02 for a
+        # scene's parameters and 41 for a music palette.
+        stream = bytearray((0xA3, 0x00, 0x01, 0x00, kind))
+        frame_count = 0
+        last_index_position = 1
+        for byte in params:
+            if len(stream) % cls.FRAME_PAYLOAD_SIZE == 0:
+                frame_count += 1
+                stream.append(0xA3)
+                last_index_position = len(stream)
+                stream.append(frame_count)
+            stream.append(byte)
+        stream[last_index_position] = 0xFF
+        stream[3] = frame_count + 1
+        return [
+            bytes(stream[offset : offset + cls.FRAME_PAYLOAD_SIZE]).ljust(
+                cls.FRAME_PAYLOAD_SIZE, b"\x00"
+            )
+            for offset in range(0, len(stream), cls.FRAME_PAYLOAD_SIZE)
+        ]
 
 
 class HexMessage(PtRealMessage):
@@ -167,38 +194,33 @@ class SceneCodeMessage(PtRealMessage):
     ``SetSceneCode::encode``).
     """
 
-    FRAME_PAYLOAD_SIZE = 19  # 20-byte BLE frame minus the checksum byte
-
     def __init__(self, scene_code: int, scene_param: bytes = b"") -> None:
         if not 0 <= scene_code <= 0xFFFF:
             raise ValueError(f"scene_code must be between 0 and 65535: {scene_code}")
-        frames = self._parameter_frames(scene_param) if scene_param else []
+        frames = self._parameter_frames(0x02, scene_param) if scene_param else []
         activation = b"\x33\x05\x04" + scene_code.to_bytes(2, "little")
         frames.append(activation.ljust(self.FRAME_PAYLOAD_SIZE, b"\x00"))
         super().__init__(frames)
 
-    @classmethod
-    def _parameter_frames(cls, scene_param: bytes) -> list[bytes]:
-        # Header a3 00 01 <frame count> 02, then the parameter bytes; every
-        # further frame starts with a3 <frame index>.
-        stream = bytearray(b"\xa3\x00\x01\x00\x02")
-        frame_count = 0
-        last_index_position = 1
-        for byte in scene_param:
-            if len(stream) % cls.FRAME_PAYLOAD_SIZE == 0:
-                frame_count += 1
-                stream.append(0xA3)
-                last_index_position = len(stream)
-                stream.append(frame_count)
-            stream.append(byte)
-        stream[last_index_position] = 0xFF
-        stream[3] = frame_count + 1
-        return [
-            bytes(stream[offset : offset + cls.FRAME_PAYLOAD_SIZE]).ljust(
-                cls.FRAME_PAYLOAD_SIZE, b"\x00"
-            )
-            for offset in range(0, len(stream), cls.FRAME_PAYLOAD_SIZE)
-        ]
+
+class MusicModeMessage(PtRealMessage):
+    """Start a music mode, which reacts to the light's built-in microphone.
+
+    A ``33 05 0f <code> <sensitivity> <params>`` frame starts the mode. A mode
+    with a palette first sends ``<code> <palette>``, split into ``0xa3``
+    frames like a scene's parameter blob.
+    """
+
+    def __init__(self, effect: MusicEffect, sensitivity: int) -> None:
+        frames = (
+            self._parameter_frames(0x41, bytes([effect.code]) + effect.palette)
+            if effect.palette
+            else []
+        )
+        sensitivity = max(0, min(sensitivity, 99))
+        activation = b"\x33\x05\x0f" + bytes([effect.code, sensitivity]) + effect.params
+        frames.append(activation.ljust(self.FRAME_PAYLOAD_SIZE, b"\x00"))
+        super().__init__(frames)
 
 
 class ScanResponse(GoveeMessage):
