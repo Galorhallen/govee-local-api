@@ -48,6 +48,7 @@ COMMAND_PORT = 4003
 DISCOVERY_INTERVAL = 10
 EVICT_INTERVAL = DISCOVERY_INTERVAL * 3
 UPDATE_INTERVAL = 5
+_POWER_SETTLE_SECONDS = 0.6
 
 
 class _Listener(NamedTuple):
@@ -194,6 +195,7 @@ class GoveeController:
             # No running loop, use a new event loop (mainly for testing)
             self._loop = loop or asyncio.new_event_loop()
 
+        self._power_probes: dict[str, tuple[bool, asyncio.TimerHandle]] = {}
         self._cleanup_done: asyncio.Event = asyncio.Event()
         self._message_factory = MessageResponseFactory()
         self._registry: DeviceRegistry = DeviceRegistry(self._logger)
@@ -452,6 +454,9 @@ class GoveeController:
             return self._cleanup_done
 
         self._cleanup_done.clear()
+        for _, handle in self._power_probes.values():
+            handle.cancel()
+        self._power_probes.clear()
         already_closing = self._closing
         self._closing = True
         self.set_update_enabled(False)
@@ -541,6 +546,8 @@ class GoveeController:
     def remove_device(self, device: str | GoveeDevice) -> None:
         if isinstance(device, GoveeDevice):
             device = device.fingerprint
+        if pending := self._power_probes.pop(device, None):
+            pending[1].cancel()
         self._registry.remove_discovered_device(device)
 
     @property
@@ -706,6 +713,16 @@ class GoveeController:
 
     async def turn_on_off(self, device: GoveeDevice, status: bool) -> None:
         self._send_message(OnOffMessage(status), device)
+        if self._closing:
+            return
+        if pending := self._power_probes.pop(device.fingerprint, None):
+            pending[1].cancel()
+        handle = self._loop.call_later(_POWER_SETTLE_SECONDS, self._check_power, device)
+        self._power_probes[device.fingerprint] = (status, handle)
+
+    def _check_power(self, device: GoveeDevice) -> None:
+        self._power_probes.pop(device.fingerprint, None)
+        self._send_update_message(device)
 
     async def set_segment_rgb_color(
         self, device: GoveeDevice, segment: int, rgb: tuple[int, int, int]
@@ -902,6 +919,12 @@ class GoveeController:
         if device := self.get_device_by_ip(ip):
             if protocol.transport:
                 device.update_transport(protocol.transport)
+            # A poll can still report the old power state while the lamp
+            # applies a command. UDP replies carry no request identifier.
+            pending = self._power_probes.get(device.fingerprint)
+            if pending and message.is_on != pending[0]:
+                device.update_lastseen()
+                return
             device.update(message)
 
     async def _handle_scan_response(
@@ -1119,7 +1142,7 @@ class GoveeController:
         for fingerprint, device in devices.items():
             diff: timedelta = now - device.lastseen
             if diff.total_seconds() >= self._evict_interval:
-                self._registry.remove_discovered_device(fingerprint)
+                self.remove_device(fingerprint)
                 if device.is_manual:
                     # A manually-added device must keep being probed after
                     # eviction — with discovery disabled nothing else would
