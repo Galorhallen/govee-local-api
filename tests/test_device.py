@@ -232,6 +232,22 @@ class TestControllerTemperatureRange(unittest.TestCase):
         assert self._sent_temperature(device, 9000) == 6500
         assert self._sent_temperature(device, 4000) == 4000
 
+    def test_h14c2_temperature_commands_match_its_hardware_range(self):
+        # The H14C2's white range is 2000-6500 K, narrower than the default
+        # 2000-9000 K. The bulb clamps out-of-range values itself (7000 K
+        # reports 6500 K), and the library sends the same clamped values.
+        device = GoveeDevice(
+            self.controller,
+            "192.168.1.100",
+            "AA:BB:CC:DD:EE:FF",
+            "H14C2",
+            GOVEE_LIGHT_CAPABILITIES["H14C2"],
+        )
+
+        assert self._sent_temperature(device, 1500) == 2000
+        assert self._sent_temperature(device, 9000) == 6500
+        assert self._sent_temperature(device, 2800) == 2800
+
     def test_h3a53_accepts_its_full_1000_to_10000_k_range(self):
         device = GoveeDevice(
             self.controller,
