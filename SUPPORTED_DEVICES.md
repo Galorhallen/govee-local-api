@@ -51,6 +51,8 @@ Color temperature defaults to 2000-9000 K; models with a narrower or wider range
 | H601A | ✅ | ✅ | 2000-9000 | ✅ | - | white_light, study, business, reading, night_light |
 | H601B | ✅ | ✅ | 2000-9000 | ✅ | - | white_light, study, business, reading, night_light |
 | H601C | ✅ | ✅ | 2000-9000 | ✅ | - | white_light, study, business, reading, night_light |
+| H601E | ✅ | ✅ | 2700-6500 | ✅ | 7 | sunrise, sunset, white_light, work, reading |
+| H601F | ✅ | ✅ | 2700-6500 | ✅ | 7 | sunrise, sunset, white_light, work, reading |
 | H6020 | ✅ | ✅ | 2700-6500 | ✅ | 15 | rainbow, forest, ocean, wave, fire, snow_flake, white_light, reading, illumination, work, starry_sky, joyful, night_light |
 | H6022 | ✅ | ✅ | 2000-9000 | ✅ | - | rainbow, forest, ocean, wave, snow_flake, fire, white_light, reading, night_light, joyful, starry_sky |
 | H6038 | ✅ | ✅ | 2000-9000 | ✅ | 12 | sunrise, sunset, rainbow, snow_flake, fireworks, white_light, work, reading, romantic, crossing |
@@ -101,8 +103,6 @@ Color temperature defaults to 2000-9000 K; models with a narrower or wider range
 | H60C1 | ✅ | ✅ | 2000-9000 | ✅ | 3 | rainbow, white_light, illumination, sunset |
 | H610A | ✅ | ✅ | 2000-9000 | ✅ | 12 | sunset, rainbow, flowing_light, breathe, stacking, greedy_snake |
 | H610B | ✅ | ✅ | 2000-9000 | ✅ | - | ❌ |
-| H610E | ✅ | ✅ | 2000-9000 | ✅ | 7 | ❌ |
-| H610F | ✅ | ✅ | 2000-9000 | ✅ | 7 | ❌ |
 | H6110 | ✅ | ✅ | 2000-9000 | ✅ | - | sunset, candlelight, dating, romantic, twinkle, movie, breathe, energetic |
 | H6117 | ✅ | ✅ | 2000-9000 | ✅ | - | sunset, snow_flake, rainbow, candlelight, romantic, dating, movie, crossing, twinkle, breathe, energetic |
 | H612A | ✅ | ✅ | 2000-9000 | ✅ | - | sunset, snow_flake, rainbow, candlelight, romantic, dating, movie, crossing, twinkle, breathe, energetic |
