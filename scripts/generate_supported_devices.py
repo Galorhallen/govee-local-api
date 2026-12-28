@@ -29,6 +29,11 @@ def _mark(features: GoveeLightFeatures, flag: GoveeLightFeatures) -> str:
 
 
 def generate() -> str:
+    music_models = ", ".join(
+        model
+        for model, capabilities in sorted(GOVEE_LIGHT_CAPABILITIES.items())
+        if capabilities.features & GoveeLightFeatures.MUSIC
+    )
     lines = [
         "# Supported Devices",
         "",
@@ -51,6 +56,9 @@ def generate() -> str:
         f" {DEFAULT_TEMPERATURE_RANGE.min_kelvin}-"
         f"{DEFAULT_TEMPERATURE_RANGE.max_kelvin} K; models with a narrower or"
         " wider range declare their own.",
+        "",
+        "Music modes (`set_music_mode()`) are enabled only for models they have"
+        f" been tested on: {music_models}.",
         "",
         "| Model | RGB | Color Temperature | Temperature Range (K) | Brightness |"
         " Segments | Scenes |",
