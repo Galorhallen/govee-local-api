@@ -9,6 +9,8 @@ from govee_local_api.controller import GoveeController
 from govee_local_api.device import GoveeDevice
 from govee_local_api.light_capabilities import (
     GOVEE_LIGHT_CAPABILITIES,
+    GoveeLightCapabilities,
+    GoveeLightFeatures,
     GoveeParameterizedScene,
     create_with_capabilities,
 )
@@ -20,9 +22,7 @@ from govee_local_api.message import (
 
 
 EMERALD_AURORA_CODE = 8641
-EMERALD_AURORA_PARAM = base64.b64decode(
-    "SAEbAAEBAgFkAigBAP8AAWQBNwEA/wABHgEyATIyAA=="
-)
+EMERALD_AURORA_PARAM = base64.b64decode("SAEbAAEBAgFkAigBAP8AAWQBNwEA/wABHgEyATIyAA==")
 EMERALD_AURORA_FRAMES = [
     bytes.fromhex(frame)
     for frame in (
@@ -102,16 +102,19 @@ def test_h6093_scene_message_rejects_invalid_param(param: bytes) -> None:
 def test_h6093_exposes_48_valid_parameterized_scenes_plus_white_light() -> None:
     capabilities = GOVEE_LIGHT_CAPABILITIES["H6093"]
 
-    assert capabilities.scenes == {"white_light": b"\x63"}
+    assert capabilities.scenes["white_light"] == b"\x63"
+    assert len(capabilities.scenes) == 49
     assert len(capabilities.parameterized_scenes) == 48
-    assert len(capabilities.available_scenes) == 49
-    assert set(capabilities.available_scenes) == {
+    assert capabilities.available_scenes == list(capabilities.scenes)
+    assert set(capabilities.scenes) == {
         "white_light",
         *capabilities.parameterized_scenes,
     }
+    assert capabilities.scenes["emerald_aurora"] == b"\xc1\x21"
+    for name, scene in capabilities.parameterized_scenes.items():
+        assert capabilities.scenes[name] == scene.code.to_bytes(2, "little")
     assert all(
-        re.fullmatch(r"[a-z0-9_-]+", name)
-        for name in capabilities.parameterized_scenes
+        re.fullmatch(r"[a-z0-9_-]+", name) for name in capabilities.parameterized_scenes
     )
     codes = [scene.code for scene in capabilities.parameterized_scenes.values()]
     assert len(codes) == len(set(codes))
@@ -119,6 +122,27 @@ def test_h6093_exposes_48_valid_parameterized_scenes_plus_white_light() -> None:
         scene.param.startswith(b"\x48") and len(scene.param) > 1
         for scene in capabilities.parameterized_scenes.values()
     )
+
+
+def test_parameterized_scenes_require_the_scene_feature() -> None:
+    capabilities = GoveeLightCapabilities(
+        GoveeLightFeatures(0),
+        parameterized_scenes={
+            "emerald_aurora": GoveeParameterizedScene(
+                EMERALD_AURORA_CODE, EMERALD_AURORA_PARAM
+            )
+        },
+    )
+
+    assert capabilities.parameterized_scenes == {}
+
+
+def test_repr_and_str_report_parameterized_scenes() -> None:
+    capabilities = GOVEE_LIGHT_CAPABILITIES["H6093"]
+
+    assert "parameterized_scenes=" in repr(capabilities)
+    assert "scenes=49" in str(capabilities)
+    assert "parameterized_scenes=48" in str(capabilities)
 
 
 def test_h6093_emerald_aurora_metadata_matches_catalogue() -> None:
@@ -158,7 +182,9 @@ def _controller() -> GoveeController:
     return controller
 
 
-def _sent_scene(controller: GoveeController, device: GoveeDevice, scene: str) -> PtRealMessage:
+def _sent_scene(
+    controller: GoveeController, device: GoveeDevice, scene: str
+) -> PtRealMessage:
     asyncio.run(controller.set_scene(device, scene))
     return controller._send_message.call_args[0][0]  # type: ignore[no-any-return]
 

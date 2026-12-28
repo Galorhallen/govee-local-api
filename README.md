@@ -189,17 +189,19 @@ Register a model with a custom range in `GOVEE_LIGHT_CAPABILITIES`:
 
 ### Library Scenes
 
-`set_scene()` plays one of the model's firmware scenes, listed in
-`device.capabilities.available_scenes`. They come from Govee's per-model scene
-library and are the ones that play from their scene code alone; see
-[SUPPORTED_DEVICES.md](SUPPORTED_DEVICES.md) for each model's list.
+`set_scene()` plays one of the model's scenes, listed in
+`device.capabilities.available_scenes`. Most come from Govee's per-model scene
+library and play from their scene code alone. H6093 also includes its packaged
+projector catalogue: `set_scene()` uploads the selected scene's parameters
+before activating it. See [SUPPORTED_DEVICES.md](SUPPORTED_DEVICES.md) for each
+model's list.
 
 ```python
 await device.set_scene("sunset")
 ```
 
-The rest of the library's scenes (most of the ones the Govee app shows) need a
-parameter blob and can be sent with their library code and that blob:
+Other parameterized scenes need a library code and parameter blob supplied with
+`set_scene_code()`:
 
 ```python
 # "Halloween B" on an H706C: sceneCode and base64-decoded scenceParam

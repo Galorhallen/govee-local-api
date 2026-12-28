@@ -86,7 +86,9 @@ class GoveeLightCapabilities:
             dict(scenes) if scenes and features & GoveeLightFeatures.SCENES else {}
         )
         self.parameterized_scenes: dict[str, GoveeParameterizedScene] = (
-            dict(parameterized_scenes) if parameterized_scenes else {}
+            dict(parameterized_scenes)
+            if parameterized_scenes and features & GoveeLightFeatures.SCENES
+            else {}
         )
 
     @property
@@ -95,12 +97,13 @@ class GoveeLightCapabilities:
 
     @property
     def available_scenes(self) -> list[str]:
-        return [*self.scenes, *self.parameterized_scenes]
+        return list(self.scenes.keys())
 
     def __repr__(self) -> str:
         return (
             f"GoveeLightCapabilities(features={self.features!r}, "
             f"segments={self.segments!r}, scenes={self.scenes!r}, "
+            f"parameterized_scenes={self.parameterized_scenes!r}, "
             f"temperature_range={self.temperature_range!r})"
         )
 
@@ -108,6 +111,7 @@ class GoveeLightCapabilities:
         return (
             f"GoveeLightCapabilities(features={self.features!r}, "
             f"segments={len(self.segments)}, scenes={len(self.scenes)}, "
+            f"parameterized_scenes={len(self.parameterized_scenes)}, "
             f"temperature_range={tuple(self.temperature_range)})"
         )
 
@@ -288,6 +292,14 @@ def _with_model_scenes(
     for sku, base in registry.items():
         scenes = model_scenes.get(sku, no_scenes)
         parameterized_scenes = h6093_scenes if sku == "H6093" else None
+        if parameterized_scenes:
+            scenes = {
+                **scenes,
+                **{
+                    name: scene.code.to_bytes(2, "little")
+                    for name, scene in parameterized_scenes.items()
+                },
+            }
         key = (id(base), id(scenes), id(parameterized_scenes))
         if key not in shared:
             features = base.features & ~GoveeLightFeatures.SCENES
