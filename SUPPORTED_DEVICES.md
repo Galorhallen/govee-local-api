@@ -5,7 +5,7 @@
 
 The library currently knows **291** device models and the features each one supports. Models not listed here are still discovered, but fall back to on/off control only. If your device is missing or its capabilities are wrong, please [open an issue](https://github.com/Galorhallen/govee-local-api/issues).
 
-Scenes are each model's firmware scenes from Govee's per-model scene library (generated into `model_scenes.json` by `scripts/generate_model_scenes.py`): the ones that play from their scene code alone. Models marked ❌ have none. Scenes that need a parameter blob can still be sent with `set_scene_code()`.
+Scenes are each model's firmware scenes from Govee's per-model scene library (generated into `model_scenes.json` by `scripts/generate_model_scenes.py`), plus H6093's separately packaged parameterized projector catalogue. Models marked ❌ have none. Other scenes that need a parameter blob can still be sent with `set_scene_code()`.
 
 Color temperature defaults to 2000-9000 K; models with a narrower or wider range declare their own.
 
@@ -88,7 +88,7 @@ Color temperature defaults to 2000-9000 K; models with a narrower or wider range
 | H608B | ✅ | ✅ | 2000-9000 | ✅ | 15 | sunset, rainbow, work, movie, romantic |
 | H608C | ✅ | ✅ | 2000-9000 | ✅ | - | sunset, rainbow, work, movie, romantic |
 | H608D | ✅ | ✅ | 2000-9000 | ✅ | - | sunset, rainbow, work, movie, romantic |
-| H6093 | ❌ | ✅ | 2000-9000 | ✅ | - | white_light |
+| H6093 | ❌ | ✅ | 2000-9000 | ✅ | - | white_light, emerald_aurora, azure_aurora, scarlet_aurora, bluish_violet_aurora, multi-color_aurora, morning, forest, rainbow, sunrise, sunset, tree_shadow, firefly, stream, spring_wind, ocean, bonfire, sunny_rain, moonlight, forest_mist, seasonal, awakening, sleep, dreamland, dusk, accompany, sleep_b, sleep_c, sleep_d, interstellar_travel, cosmic_waves, big_universe, space_walk, interstellar_voyage, vast_cosmos, milky_way, earth, meteor, quiet, mysterious, heartbeat, profound, soothing, romantic, joyful, meditation, relax, peaceful, spiritual |
 | H6094 | ✅ | ✅ | 2000-9000 | ✅ | - | white_light |
 | H6095 | ✅ | ✅ | 2000-9000 | ✅ | - | white_light |
 | H609D | ✅ | ✅ | 2000-9000 | ✅ | - | dusk, milky_way, awakening, interstellar_travel, big_universe, space_walk |
