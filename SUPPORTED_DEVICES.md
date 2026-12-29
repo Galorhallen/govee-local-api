@@ -17,13 +17,13 @@ Color temperature defaults to 2000-9000 K; models with a narrower or wider range
 | H1270 | ✅ | ✅ | 2000-9000 | ✅ | - | white_light |
 | H12D0 | ✅ | ✅ | 2000-9000 | ✅ | 3 | blue_sky_white_clouds, white_light, sleep, dreamland |
 | H1310 | ✅ | ✅ | 2000-9000 | ✅ | - | sunrise, sunset, rainbow, white_light |
-| H1401 | ✅ | ✅ | 2000-9000 | ✅ | - | white_light, study, business, reading, night_light |
+| H1401 | ✅ | ✅ | 1000-10000 | ✅ | - | white_light, study, business, reading, night_light |
 | H14A1 | ✅ | ✅ | 2000-9000 | ✅ | - | white_light, study, business, reading, night_light |
 | H14C0 | ✅ | ✅ | 2000-9000 | ✅ | - | study, business, reading, night_light, white_light, tomato_timer |
 | H14C1 | ✅ | ✅ | 2000-9000 | ✅ | - | study, business, reading, night_light, white_light, tomato_timer |
 | H14C2 | ✅ | ✅ | 2000-6500 | ✅ | - | study, business, reading, night_light, white_light, tomato_timer |
-| H1630 | ✅ | ✅ | 2000-9000 | ✅ | 4 | rainbow, night_light, white_light, work, reading |
-| H16B0 | ✅ | ✅ | 2000-9000 | ✅ | 17 | rainbow, lava, ripple, fireworks, white_light, reading, work, breathe, gradient, graffiti, strike, gleam, dripping, crossing, night_light |
+| H1630 | ✅ | ✅ | 1000-10000 | ✅ | 4 | rainbow, night_light, white_light, work, reading |
+| H16B0 | ✅ | ✅ | 1000-10000 | ✅ | 17 | rainbow, lava, ripple, fireworks, white_light, reading, work, breathe, gradient, graffiti, strike, gleam, dripping, crossing, night_light |
 | H16C0 | ✅ | ✅ | 2000-9000 | ✅ | 7 | ripple, rainbow, white_light, leisure, night_light, fireworks, drinks, stacking, greedy_snake, bouncing_ball, strike, bubble, crossing |
 | H1741 | ✅ | ✅ | 2700-6500 | ✅ | - | rainbow, snow_flake, gradient, white_light, reading, illumination |
 | H1771 | ✅ | ✅ | 1000-10000 | ✅ | 4 | rainbow, white_light |
