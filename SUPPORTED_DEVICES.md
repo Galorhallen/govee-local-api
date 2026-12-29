@@ -41,6 +41,7 @@ Color temperature defaults to 2000-9000 K; models with a narrower or wider range
 | H3510 | ✅ | ✅ | 2000-9000 | ✅ | - | rainbow, white_light, breathe, gradient |
 | H3511 | ✅ | ✅ | 2000-9000 | ✅ | - | rainbow, white_light, breathe, gradient |
 | H3751 | ✅ | ✅ | 2000-9000 | ✅ | - | white_light, illumination |
+| H3A51 | ✅ | ✅ | 1000-10000 | ✅ | 12 | white_light, illumination, rainbow, going_home |
 | H3A53 | ✅ | ✅ | 1000-10000 | ✅ | 12 | white_light, illumination, rainbow, going_home |
 | H6004 | ✅ | ✅ | 2000-9000 | ✅ | - | study, business, reading, night_light |
 | H6006 | ✅ | ✅ | 2000-9000 | ✅ | - | study, business, reading, night_light |
