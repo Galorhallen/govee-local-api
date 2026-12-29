@@ -7,7 +7,7 @@ import ipaddress
 import logging
 import socket
 import warnings
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import NamedTuple
@@ -31,6 +31,7 @@ from .message import (
     ScanMessage,
     ScanResponse,
     SegmentColorMessages,
+    SegmentPatternMessage,
     DevStatusMessage,
     DevStatusResponse,
 )
@@ -734,6 +735,52 @@ class GoveeController:
             return
         message = SegmentColorMessages(segment_data, rgb)
         self._logger.debug(f"Sending message {message} to device {device}")
+        self._send_message(message, device)
+
+    async def set_segment_pattern(
+        self, device: GoveeDevice, colors: Sequence[tuple[int, int, int]]
+    ) -> None:
+        """Repeat ``colors`` along the device's segments, one color each.
+
+        Segment 1 gets the first color, segment 2 the second and so on,
+        starting over when the colors run out. All frames go out in one
+        datagram, one frame per distinct color.
+        """
+        if not device.capabilities:
+            self._logger.warning("Capabilities not available for device %s", device)
+            return
+
+        if device.capabilities.features & GoveeLightFeatures.SEGMENT_CONTROL == 0:
+            self._logger.warning(
+                "Segment control is not supported by device %s", device
+            )
+            return
+
+        if not colors:
+            self._logger.warning("No colors given for device %s", device)
+            return
+
+        masks: dict[tuple[int, int, int], int] = {}
+        mask_size = 0
+        for index, segment_data in enumerate(device.capabilities.segments):
+            if not segment_data:
+                continue
+            red, green, blue = colors[index % len(colors)]
+            color = (red, green, blue)
+            mask_size = max(mask_size, len(segment_data))
+            masks[color] = masks.get(color, 0) | int.from_bytes(segment_data, "little")
+
+        if not masks:
+            self._logger.warning("Device %s has no usable segments", device)
+            return
+
+        message = SegmentPatternMessage(
+            [
+                (mask.to_bytes(mask_size, "little"), color)
+                for color, mask in masks.items()
+            ]
+        )
+        self._logger.debug("Sending message %s to device %s", message, device)
         self._send_message(message, device)
 
     async def set_scene(self, device: GoveeDevice, scene: str) -> None:

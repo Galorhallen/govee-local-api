@@ -9,6 +9,8 @@ from govee_local_api.message import (
     PtRealMessage,
     SceneCodeMessage,
     SceneMessages,
+    SegmentColorMessages,
+    SegmentPatternMessage,
     BrightnessMessage,
     OnOffMessage,
     MessageResponseFactory,
@@ -324,3 +326,29 @@ def test_scene_code_message_rejects_out_of_range_code() -> None:
         SceneCodeMessage(-1)
     with pytest.raises(ValueError):
         SceneCodeMessage(0x10000)
+
+
+def test_segment_pattern_message_has_one_checksummed_frame_per_group():
+    message = SegmentPatternMessage(
+        [(b"\x11\x00", (255, 0, 0)), (b"\x22\x00", (0, 300, -5))]
+    )
+
+    frames = _frames(message)
+
+    # First frame is what an H805A accepted for segments 1 and 5 in red.
+    assert frames[0].hex() == "33051501ff0000000000000011000000000000cc"
+    # Colors are clamped to 0-255.
+    assert frames[1][4:7] == bytes([0, 255, 0])
+    assert all(len(frame) == 20 for frame in frames)
+
+
+def test_segment_pattern_message_matches_single_segment_message():
+    single = SegmentColorMessages(b"\x01\x00", (255, 0, 0))
+    pattern = SegmentPatternMessage([(b"\x01\x00", (255, 0, 0))])
+
+    assert pattern.as_dict() == single.as_dict()
+
+
+def test_segment_pattern_message_needs_a_group():
+    with pytest.raises(ValueError):
+        SegmentPatternMessage([])

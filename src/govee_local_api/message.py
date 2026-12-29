@@ -128,20 +128,41 @@ class HexMessage(PtRealMessage):
         super().__init__([bytes.fromhex(d) for d in data], do_checksum=False)
 
 
+def _segment_color_frame(segment: bytes, color: tuple[int, int, int]) -> bytes:
+    """Frame that colors every segment whose bit is set in ``segment``."""
+    if len(segment) > 7:
+        raise ValueError("Segment mask must fit in seven bytes")
+    capped_color = [max(0, min(c, 255)) for c in color]
+    return (
+        b"\x33\x05\x15\x01"
+        + bytes(capped_color)
+        + b"\x00\x00\x00\x00\x00"
+        # The seven-byte little-endian mask starts at payload byte 12.
+        # Keep the payload at 19 bytes when addressing sections above 16.
+        + segment.ljust(7, b"\x00")
+    )
+
+
 class SegmentColorMessages(PtRealMessage):
     def __init__(self, segment: bytes, color: tuple[int, int, int]) -> None:
-        if len(segment) > 7:
-            raise ValueError("Segment mask must fit in seven bytes")
-        capped_color = [max(0, min(c, 255)) for c in color]
-        data = (
-            b"\x33\x05\x15\x01"
-            + bytes(capped_color)
-            + b"\x00\x00\x00\x00\x00"
-            # The seven-byte little-endian mask starts at payload byte 12.
-            # Keep the payload at 19 bytes when addressing sections above 16.
-            + segment.ljust(7, b"\x00")
+        super().__init__([_segment_color_frame(segment, color)])
+
+
+class SegmentPatternMessage(PtRealMessage):
+    """Color several groups of segments in one datagram.
+
+    ``groups`` is a list of ``(segment mask, color)`` pairs, one frame each.
+    A mask is the bitwise OR of the segments' codes, so one frame colors
+    every segment of a group. Confirmed on an H805A, which applies all the
+    frames of one ``ptReal`` command.
+    """
+
+    def __init__(self, groups: list[tuple[bytes, tuple[int, int, int]]]) -> None:
+        if not groups:
+            raise ValueError("At least one (segment mask, color) group is required")
+        super().__init__(
+            [_segment_color_frame(segment, color) for segment, color in groups]
         )
-        super().__init__([data])
 
 
 class SceneMessages(PtRealMessage):
