@@ -39,6 +39,8 @@ jobs:
           # would leave a PR's required checks never starting. Falls back to
           # github.token if the secret isn't set.
           token: ${{ secrets.AUTOLINT_TOKEN || github.token }}
+          # Full history so the push's base commit is available to diff.
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -52,7 +54,22 @@ jobs:
       # first so the hooks below see the regenerated files. If Govee can't be
       # reached the script writes nothing: the lint fixes are still pushed and
       # CI's model-scenes test flags the stale file.
+      - name: Detect registry changes
+        id: registry
+        run: |
+          before="${{ github.event.before }}"
+          # A new branch has no previous commit: compare with develop.
+          if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ] \
+             || ! git cat-file -e "$before^{commit}" 2>/dev/null; then
+            before="origin/develop"
+          fi
+          if git diff --quiet "$before" HEAD -- src/govee_local_api/light_capabilities.py; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Regenerate model scenes
+        if: steps.registry.outputs.changed == 'true'
         run: |
           python scripts/generate_model_scenes.py \
             || echo "::warning::generate_model_scenes.py failed; model_scenes.json not updated"

@@ -1,43 +1,41 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 import errno
 import functools
 import ipaddress
 import logging
 import socket
-import warnings
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
 from typing import NamedTuple
+import warnings
 
 from .device import GoveeDevice
 from .device_registry import DeviceRegistry
+from .errors import GoveeError, GoveeNotConnectedError
 from .light_capabilities import (
     GOVEE_LIGHT_CAPABILITIES,
     ON_OFF_CAPABILITIES,
     GoveeLightFeatures,
 )
 from .message import (
-    HexMessage,
     BrightnessMessage,
     ColorMessage,
-    SceneCodeMessage,
-    SceneMessages,
+    DevStatusMessage,
+    DevStatusResponse,
     GoveeMessage,
+    HexMessage,
     MessageResponseFactory,
     OnOffMessage,
     ScanMessage,
     ScanResponse,
+    SceneCodeMessage,
+    SceneMessages,
     SegmentColorMessages,
-    DevStatusMessage,
-    DevStatusResponse,
 )
-from .network import (
-    _parse_listening_addresses,
-    _is_ip_in_same_network_heuristic,
-)
+from .network import _is_ip_in_same_network_heuristic, _parse_listening_addresses
 from .protocol import GoveeControllerProtocol
 
 BROADCAST_ADDRESS = "239.255.255.250"
@@ -692,10 +690,27 @@ class GoveeController:
                 self._discovery_interval, self.send_discovery_message
             )
 
+    def send_update_message_to(self, device: GoveeDevice) -> None:
+        """Send a status request to one device without rescheduling updates.
+
+        Unlike :meth:`send_update_message`, this does not touch the update
+        timer, so callers can poll a single device on their own schedule.
+
+        Raises:
+            GoveeNotConnectedError: No usable transport is available.
+            GoveeError: The operating system failed to send the datagram.
+        """
+        self._send_update_message(device)
+
     def send_update_message(self) -> None:
         if self._endpoints:
             for d in self._registry.discovered_devices.values():
-                self._send_update_message(device=d)
+                try:
+                    self._send_update_message(device=d)
+                except GoveeError as err:
+                    # One unreachable device must not stop the others or
+                    # the rescheduling below.
+                    self._logger.debug("Status request to %s failed: %s", d.ip, err)
 
             if self._update_enabled:
                 if self._update_handle is not None:
@@ -996,12 +1011,23 @@ class GoveeController:
         return self._device_discovered_callback(device, is_new)
 
     def _send_message(self, message: GoveeMessage, device: GoveeDevice) -> None:
-        if self._endpoints:
-            # Prefer the transport the device was discovered on
-            transport = device.transport
-            if transport is None or transport.is_closing():
-                transport = self._get_best_transport_for_ip(device.ip)
+        """Send a message to a device.
+
+        Raises:
+            GoveeNotConnectedError: No usable transport is available.
+            GoveeError: The operating system failed to send the datagram
+                (the original ``OSError`` is chained as ``__cause__``).
+        """
+        # Prefer the transport the device was discovered on
+        transport = device.transport
+        if transport is None or transport.is_closing():
+            transport = self._get_best_transport_for_ip(device.ip)
+        if transport.is_closing():
+            raise GoveeNotConnectedError("The transport is closed")
+        try:
             transport.sendto(bytes(message), (device.ip, self._device_command_port))
+        except OSError as err:
+            raise GoveeError(f"Failed to send message to {device.ip}: {err}") from err
 
     def _get_best_transport_for_ip(self, target_ip: str) -> asyncio.DatagramTransport:
         """
@@ -1010,7 +1036,7 @@ class GoveeController:
         falling back to heuristic matching for addresses without a mask.
         """
         if not self._endpoints:
-            raise RuntimeError("No transports available")
+            raise GoveeNotConnectedError("No transports available")
 
         if len(self._endpoints) == 1:
             return self._endpoints[0].transport
@@ -1114,7 +1140,7 @@ class GoveeController:
     def _evict(self) -> None:
         # lastseen is timezone-aware UTC; a naive now() would raise on
         # subtraction.
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         devices = dict(self._registry.discovered_devices)
         for fingerprint, device in devices.items():
             diff: timedelta = now - device.lastseen
