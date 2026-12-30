@@ -7,13 +7,13 @@ import pytest
 
 from govee_local_api.light_capabilities import (
     BASIC_CAPABILITIES,
+    DATA_DIR,
     DEFAULT_TEMPERATURE_RANGE,
     GOVEE_LIGHT_CAPABILITIES,
-    DATA_DIR,
     MODEL_SCENES_FILE,
+    SCENE_CODES,
     GoveeLightCapabilities,
     GoveeLightFeatures,
-    SCENE_CODES,
     GoveeTemperatureRange,
     builtin_scenes,
     create_with_capabilities,
@@ -303,6 +303,6 @@ def test_h7056_colours_each_of_its_eight_segments():
 
     assert message.as_dict()["msg"]["data"]["command"] == [
         base64.b64encode(
-            bytes.fromhex("33051501ff0000" "0000000000" "0200" "0000000000" "df")
+            bytes.fromhex("33051501ff0000000000000002000000000000df")
         ).decode()
     ]

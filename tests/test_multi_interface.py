@@ -1099,13 +1099,12 @@ class TestDeprecatedListeningAddressKwarg(unittest.TestCase):
         self.assertIsNotNone(controller.networks[0])
 
     def test_both_kwargs_rejected(self):
-        with self.assertWarns(DeprecationWarning):
-            with self.assertRaises(ValueError):
-                GoveeController(
-                    loop=Mock(),
-                    listening_address="192.168.1.50",
-                    listening_addresses="10.0.0.1",
-                )
+        with self.assertWarns(DeprecationWarning), self.assertRaises(ValueError):
+            GoveeController(
+                loop=Mock(),
+                listening_address="192.168.1.50",
+                listening_addresses="10.0.0.1",
+            )
 
     def test_default_is_wildcard_without_either_kwarg(self):
         controller = GoveeController(loop=Mock())

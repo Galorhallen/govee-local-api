@@ -94,7 +94,4 @@ def _is_ip_in_same_network_heuristic(
         return True
 
     # 172.16.0.0/12 — RFC1918 mid-range; same /12 means they're peers.
-    if ip1 in _RFC1918_172_16 and ip2 in _RFC1918_172_16:
-        return True
-
-    return False
+    return ip1 in _RFC1918_172_16 and ip2 in _RFC1918_172_16
