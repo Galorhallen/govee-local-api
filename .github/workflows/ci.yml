@@ -14,6 +14,14 @@ on:
 permissions:
   contents: read
 
+env:
+  # PRs into develop may leave the generated files (model_scenes.json,
+  # ha_scene_names.json, SUPPORTED_DEVICES.md) stale: autolint.yml commits
+  # them to develop after the merge. CI regenerates them in its own checkout
+  # instead of failing. Everything else (master, PRs to it, releases) must
+  # have them committed.
+  REGENERATE: ${{ github.base_ref == 'develop' || (github.event_name == 'push' && github.ref == 'refs/heads/develop') }}
+
 # A force-push or rapid successive pushes should replace the running
 # pipeline, not queue behind it.
 concurrency:
@@ -39,6 +47,8 @@ jobs:
       # codespell, prettier, mypy strict + --warn-unreachable, pyright
       # --verifytypes) so CI can't disagree with them.
       - uses: pre-commit/action@v3.0.1
+        env:
+          SKIP: ${{ env.REGENERATE == 'true' && 'generate-supported-devices' || '' }}
   test:
     needs:
       - lint
@@ -58,6 +68,11 @@ jobs:
       - name: Install dependencies
         run: |
           uv sync --locked
+      - name: Regenerate generated files
+        if: env.REGENERATE == 'true'
+        run: |
+          uv run python scripts/generate_model_scenes.py
+          uv run python scripts/generate_supported_devices.py
       - name: Test with pytest
         run: |
           uv run pytest
