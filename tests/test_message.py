@@ -4,16 +4,16 @@ import pytest
 
 from govee_local_api.light_capabilities import DEFAULT_TEMPERATURE_RANGE
 from govee_local_api.message import (
-    ScanMessage,
+    BrightnessMessage,
     ColorMessage,
+    DevStatusResponse,
+    MessageResponseFactory,
+    OnOffMessage,
     PtRealMessage,
+    ScanMessage,
+    ScanResponse,
     SceneCodeMessage,
     SceneMessages,
-    BrightnessMessage,
-    OnOffMessage,
-    MessageResponseFactory,
-    ScanResponse,
-    DevStatusResponse,
 )
 
 

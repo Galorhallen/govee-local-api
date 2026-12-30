@@ -7,13 +7,13 @@ import pytest
 
 from govee_local_api.light_capabilities import (
     BASIC_CAPABILITIES,
+    DATA_DIR,
     DEFAULT_TEMPERATURE_RANGE,
     GOVEE_LIGHT_CAPABILITIES,
-    DATA_DIR,
     MODEL_SCENES_FILE,
+    SCENE_CODES,
     GoveeLightCapabilities,
     GoveeLightFeatures,
-    SCENE_CODES,
     GoveeTemperatureRange,
     builtin_scenes,
     create_with_capabilities,
@@ -43,6 +43,9 @@ def test_every_registered_model_has_a_range():
         ("H14C2", (2000, 6500)),
         ("H612F", (2800, 9000)),
         ("H61B3", (2000, 7200)),
+        ("H1401", (1000, 10000)),
+        ("H1630", (1000, 10000)),
+        ("H16B0", (1000, 10000)),
         ("H3A53", (1000, 10000)),
         ("H6020", (2700, 6500)),
         ("H607C", (2200, 6500)),
@@ -307,6 +310,6 @@ def test_h7056_colours_each_of_its_eight_segments():
 
     assert message.as_dict()["msg"]["data"]["command"] == [
         base64.b64encode(
-            bytes.fromhex("33051501ff0000" "0000000000" "0200" "0000000000" "df")
+            bytes.fromhex("33051501ff0000000000000002000000000000df")
         ).decode()
     ]

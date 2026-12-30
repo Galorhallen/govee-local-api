@@ -1,6 +1,7 @@
 import ipaddress
 import unittest
 from unittest.mock import Mock
+
 from govee_local_api.controller import GoveeController, _Endpoint
 
 

@@ -14,12 +14,7 @@ from govee_local_api.light_capabilities import (
     GoveeParameterizedScene,
     create_with_capabilities,
 )
-from govee_local_api.message import (
-    H6093SceneMessage,
-    PtRealMessage,
-    SceneMessages,
-)
-
+from govee_local_api.message import H6093SceneMessage, PtRealMessage, SceneMessages
 
 EMERALD_AURORA_CODE = 8641
 EMERALD_AURORA_PARAM = base64.b64decode("SAEbAAEBAgFkAigBAP8AAWQBNwEA/wABHgEyATIyAA==")

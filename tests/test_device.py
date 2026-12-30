@@ -1,9 +1,10 @@
 import asyncio
+from datetime import UTC
 import unittest
 from unittest.mock import AsyncMock, Mock
-from govee_local_api.device import GoveeDevice
+
 from govee_local_api.controller import GoveeController
-from govee_local_api.protocol import GoveeControllerProtocol
+from govee_local_api.device import GoveeDevice
 from govee_local_api.light_capabilities import (
     BASIC_CAPABILITIES,
     DEFAULT_TEMPERATURE_RANGE,
@@ -11,6 +12,7 @@ from govee_local_api.light_capabilities import (
     create_with_capabilities,
 )
 from govee_local_api.message import ScanResponse
+from govee_local_api.protocol import GoveeControllerProtocol
 
 
 class TestGoveeDevice(unittest.TestCase):
@@ -34,9 +36,9 @@ class TestGoveeDevice(unittest.TestCase):
         assert self.device.ip == "10.0.0.50"
 
     def _backdate_lastseen(self, seconds):
-        from datetime import datetime, timedelta, timezone
+        from datetime import datetime, timedelta
 
-        self.device._lastseen = datetime.now(timezone.utc) - timedelta(seconds=seconds)
+        self.device._lastseen = datetime.now(UTC) - timedelta(seconds=seconds)
 
     def test_is_connected_uses_controller_evict_interval(self):
         self._mock_controller.evict_interval = 60
