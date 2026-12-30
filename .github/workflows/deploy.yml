@@ -39,6 +39,17 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.13"
+      # PyPI versions can't be reused, so catch a wrong tag before uploading.
+      - name: Check that the release tag matches the version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(uv version --short)"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Release tag $TAG does not match v$version from pyproject.toml"
+            exit 1
+          fi
       - name: Build package
         run: uv build
       - name: Publish package

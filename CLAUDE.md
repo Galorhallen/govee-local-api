@@ -53,4 +53,7 @@ To add a new Govee device model, add an entry to `GOVEE_LIGHT_CAPABILITIES` in `
 - The package is typed: it ships `py.typed` (PEP 561) and `src/` must pass `mypy --strict` with `--warn-unreachable` (enforced by the `mypy (strict, package)` pre-commit hook; tests and scripts are checked non-strict), and every exported symbol must have a declared type (`pyright --verifytypes` at 100%, enforced by the `pyright-verifytypes` pre-commit hook — annotate public attributes explicitly)
 - Tests are in `tests/` and use plain pytest (no fixtures framework)
 - `pythonpath = "src"` is configured in pytest settings — imports use `govee_local_api.*`
-- CI tests against Python 3.11, 3.12, and 3.13
+- CI tests against Python 3.11, 3.12, 3.13 and 3.14
+- CI's `package` job builds the wheel and runs `scripts/check_package.py` against it in a clean environment (the tests import from `src/`, so they can't notice a file missing from the wheel)
+- Release tags must be `v<version>`: `deploy.yml` refuses to publish if the tag doesn't match `pyproject.toml`
+- Dependabot updates Python dependencies weekly, and GitHub Actions and pre-commit hooks in one grouped PR each per month
