@@ -2,16 +2,18 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 from .light_capabilities import (
-    DEFAULT_TEMPERATURE_RANGE,
+    ON_OFF_CAPABILITIES,
     GoveeLightCapabilities,
     GoveeTemperatureRange,
-    ON_OFF_CAPABILITIES,
 )
 from .message import DevStatusResponse
+
+if TYPE_CHECKING:
+    from .controller import GoveeController
 
 
 class GoveeSegment:
@@ -29,7 +31,7 @@ class GoveeSegment:
 class GoveeDevice:
     def __init__(
         self,
-        controller,
+        controller: GoveeController,
         ip: str,
         fingerprint: str,
         sku: str,
@@ -39,7 +41,7 @@ class GoveeDevice:
         self._fingerprint = fingerprint
         self._sku = sku
         self._ip = ip
-        self._lastseen: datetime = datetime.now(timezone.utc)
+        self._lastseen: datetime = datetime.now(UTC)
         self._capabilities: GoveeLightCapabilities = capabilities
 
         self._is_on: bool = False
@@ -51,7 +53,7 @@ class GoveeDevice:
         self.is_manual: bool = False
 
     @property
-    def controller(self):
+    def controller(self) -> GoveeController:
         return self._controller
 
     @property
@@ -100,8 +102,6 @@ class GoveeDevice:
     @property
     def temperature_range(self) -> GoveeTemperatureRange:
         """Kelvin range this device model accepts for white light."""
-        if self._capabilities is None:
-            return DEFAULT_TEMPERATURE_RANGE
         return self._capabilities.temperature_range
 
     @property
@@ -114,7 +114,7 @@ class GoveeDevice:
         evict interval, so "connected" and "evicted" can't contradict each
         other when a custom interval is configured."""
         threshold = getattr(self._controller, "evict_interval", 30)
-        return (datetime.now(timezone.utc) - self._lastseen).total_seconds() < threshold
+        return (datetime.now(UTC) - self._lastseen).total_seconds() < threshold
 
     def set_update_callback(
         self, callback: Callable[[GoveeDevice], None] | None
@@ -122,6 +122,15 @@ class GoveeDevice:
         old_callback = self._update_callback
         self._update_callback = callback
         return old_callback
+
+    def request_status(self) -> None:
+        """Ask this device for its status without rescheduling updates.
+
+        Raises:
+            GoveeNotConnectedError: No usable transport is available.
+            GoveeError: The operating system failed to send the datagram.
+        """
+        self._controller.send_update_message_to(self)
 
     async def turn_on(self) -> None:
         await self._controller.turn_on_off(self, True)
@@ -173,7 +182,7 @@ class GoveeDevice:
             self._update_callback(self)
 
     def update_lastseen(self) -> None:
-        self._lastseen = datetime.now(timezone.utc)
+        self._lastseen = datetime.now(UTC)
 
     def update_ip(self, ip: str) -> None:
         self._ip = ip

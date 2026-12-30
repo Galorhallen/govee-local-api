@@ -1,23 +1,32 @@
-from .device import GoveeDevice
-
 import logging
 
-from typing import Optional
+from .device import GoveeDevice
 
 
 class DeviceRegistry:
-    def __init__(self, logger: Optional[logging.Logger] = None) -> None:
+    def __init__(self, logger: logging.Logger | None = None) -> None:
         self._discovered_devices: dict[str, GoveeDevice] = {}
         self._custom_devices_queue: set[str] = set()
         self._logger = logger or logging.getLogger(__name__)
 
+    def claim_queued_address(self, device: GoveeDevice) -> bool:
+        """Drain the device's address from the queue and mark it manual.
+
+        The queue holds manual addresses that have not answered yet, so any
+        device answering at one (new or already known) claims it. Returns
+        False, changing nothing, when the address is not queued.
+        """
+        if device.ip not in self._custom_devices_queue:
+            return False
+        self._logger.debug(
+            f"Found manually added device {device}. Removing from queue."
+        )
+        self._custom_devices_queue.remove(device.ip)
+        device.is_manual = True
+        return True
+
     def add_discovered_device(self, device: GoveeDevice) -> GoveeDevice:
-        if device.ip in self._custom_devices_queue:
-            self._logger.debug(
-                f"Found manually added device {device}. Removing from queue."
-            )
-            self._custom_devices_queue.remove(device.ip)
-            device.is_manual = True
+        self.claim_queued_address(device)
         self._discovered_devices[device.fingerprint] = device
         return device
 
@@ -36,9 +45,8 @@ class DeviceRegistry:
     def remove_device_from_queue(self, ip: str) -> bool:
         if ip in self._custom_devices_queue:
             self._custom_devices_queue.remove(ip)
-            if device := self.get_device_by_ip(ip):
-                if device.is_manual:
-                    self.remove_discovered_device(device)
+            if (device := self.get_device_by_ip(ip)) and device.is_manual:
+                self.remove_discovered_device(device)
             return True
         return False
 

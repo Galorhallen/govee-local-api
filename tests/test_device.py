@@ -1,9 +1,10 @@
 import asyncio
+from datetime import UTC
 import unittest
 from unittest.mock import AsyncMock, Mock
-from govee_local_api.device import GoveeDevice
+
 from govee_local_api.controller import GoveeController
-from govee_local_api.protocol import GoveeControllerProtocol
+from govee_local_api.device import GoveeDevice
 from govee_local_api.light_capabilities import (
     BASIC_CAPABILITIES,
     DEFAULT_TEMPERATURE_RANGE,
@@ -11,6 +12,7 @@ from govee_local_api.light_capabilities import (
     create_with_capabilities,
 )
 from govee_local_api.message import ScanResponse
+from govee_local_api.protocol import GoveeControllerProtocol
 
 
 class TestGoveeDevice(unittest.TestCase):
@@ -34,9 +36,9 @@ class TestGoveeDevice(unittest.TestCase):
         assert self.device.ip == "10.0.0.50"
 
     def _backdate_lastseen(self, seconds):
-        from datetime import datetime, timedelta, timezone
+        from datetime import datetime, timedelta
 
-        self.device._lastseen = datetime.now(timezone.utc) - timedelta(seconds=seconds)
+        self.device._lastseen = datetime.now(UTC) - timedelta(seconds=seconds)
 
     def test_is_connected_uses_controller_evict_interval(self):
         self._mock_controller.evict_interval = 60
@@ -179,11 +181,6 @@ class TestDeviceTemperatureRange(unittest.TestCase):
 
         assert device.temperature_range == DEFAULT_TEMPERATURE_RANGE
 
-    def test_device_without_capabilities_falls_back_to_the_default_range(self):
-        device = self._device(None)
-
-        assert device.temperature_range == DEFAULT_TEMPERATURE_RANGE
-
 
 class TestControllerTemperatureRange(unittest.TestCase):
     def setUp(self):
@@ -221,6 +218,51 @@ class TestControllerTemperatureRange(unittest.TestCase):
         assert self._sent_temperature(device, 2000) == 2700
         assert self._sent_temperature(device, 9000) == 6500
         assert self._sent_temperature(device, 4000) == 4000
+
+    def test_h1741_temperature_commands_match_its_hardware_range(self):
+        # The H1741 silently ignores out-of-range Kelvin values instead of
+        # clamping them itself, so they must be clamped before sending.
+        device = GoveeDevice(
+            self.controller,
+            "192.168.1.100",
+            "AA:BB:CC:DD:EE:FF",
+            "H1741",
+            GOVEE_LIGHT_CAPABILITIES["H1741"],
+        )
+
+        assert self._sent_temperature(device, 2000) == 2700
+        assert self._sent_temperature(device, 9000) == 6500
+        assert self._sent_temperature(device, 4000) == 4000
+
+    def test_h14c2_temperature_commands_match_its_hardware_range(self):
+        # The H14C2's white range is 2000-6500 K, narrower than the default
+        # 2000-9000 K. The bulb clamps out-of-range values itself (7000 K
+        # reports 6500 K), and the library sends the same clamped values.
+        device = GoveeDevice(
+            self.controller,
+            "192.168.1.100",
+            "AA:BB:CC:DD:EE:FF",
+            "H14C2",
+            GOVEE_LIGHT_CAPABILITIES["H14C2"],
+        )
+
+        assert self._sent_temperature(device, 1500) == 2000
+        assert self._sent_temperature(device, 9000) == 6500
+        assert self._sent_temperature(device, 2800) == 2800
+
+    def test_h3a53_accepts_its_full_1000_to_10000_k_range(self):
+        device = GoveeDevice(
+            self.controller,
+            "192.168.1.100",
+            "AA:BB:CC:DD:EE:FF",
+            "H3A53",
+            GOVEE_LIGHT_CAPABILITIES["H3A53"],
+        )
+
+        assert self._sent_temperature(device, 1000) == 1000
+        assert self._sent_temperature(device, 10000) == 10000
+        assert self._sent_temperature(device, 500) == 1000
+        assert self._sent_temperature(device, 12000) == 10000
 
     def test_set_color_clamps_to_the_default_range(self):
         device = GoveeDevice(

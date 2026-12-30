@@ -10,6 +10,7 @@ Parsing of CIDR / netmask strings is covered separately in
 from __future__ import annotations
 
 import asyncio
+from datetime import UTC
 import json
 import socket
 import unittest
@@ -17,6 +18,7 @@ from unittest.mock import Mock
 
 from govee_local_api.controller import GoveeController, _Endpoint
 from govee_local_api.device import GoveeDevice
+from govee_local_api.errors import GoveeNotConnectedError
 from govee_local_api.light_capabilities import ON_OFF_CAPABILITIES
 
 
@@ -33,6 +35,8 @@ def _attach_transports(controller, count):
     """Attach ``count`` mock endpoints (paired with the first ``count``
     configured addresses) and return their transports."""
     transports = [Mock(name=f"transport{i}") for i in range(count)]
+    for transport in transports:
+        transport.is_closing.return_value = False
     controller._endpoints = [
         _Endpoint(
             listener.address, listener.network, transport, Mock(name=f"protocol{i}")
@@ -251,7 +255,7 @@ class TestTransportSelectionEdgeCases(unittest.TestCase):
 
     def test_no_transports_raises(self):
         controller = _make_controller(["192.168.1.100/24"])
-        with self.assertRaises(RuntimeError):
+        with self.assertRaises(GoveeNotConnectedError):
             controller._get_best_transport_for_ip("192.168.1.50")
 
     def test_invalid_target_ip_returns_first(self):
@@ -500,11 +504,18 @@ class TestListeningSocketFlags(unittest.TestCase):
         controller._listening_port = 0
         sock = controller._create_listening_socket("127.0.0.1")
         try:
-            self.assertEqual(sock.getsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR), 1)
-            self.assertEqual(sock.getsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST), 1)
+            # getsockopt() reads an enabled option back as non-zero, not
+            # necessarily 1: Linux returns 1, macOS returns the option's flag
+            # value (SO_REUSEADDR -> 4).
+            self.assertNotEqual(
+                sock.getsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR), 0
+            )
+            self.assertNotEqual(
+                sock.getsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST), 0
+            )
             if hasattr(socket, "SO_REUSEPORT"):
-                self.assertEqual(
-                    sock.getsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT), 1
+                self.assertNotEqual(
+                    sock.getsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT), 0
                 )
             # And the socket really is bound.
             self.assertNotEqual(sock.getsockname()[1], 0)
@@ -686,9 +697,9 @@ class TestRediscoveryRefreshesLastseen(unittest.TestCase):
         )
         controller._registry.add_discovered_device(device)
         # Backdate lastseen so we can verify it actually got refreshed.
-        from datetime import datetime, timedelta, timezone
+        from datetime import datetime, timedelta
 
-        old = datetime.now(timezone.utc) - timedelta(seconds=60)
+        old = datetime.now(UTC) - timedelta(seconds=60)
         device._lastseen = old
         return controller, device, old
 
@@ -739,6 +750,69 @@ class TestRediscoveryRefreshesLastseen(unittest.TestCase):
         self.assertGreater(device.lastseen, old)
 
 
+class TestKnownDeviceDrainsQueue(unittest.TestCase):
+    """The discovery queue means "manual addresses that have not answered
+    yet". A scan response from an already-known device at a queued address
+    must drain that address and mark the device manual, exactly like a new
+    fingerprint does — otherwise the address is probed forever."""
+
+    def _make(self, ip="192.168.1.42", manual=False):
+        controller = _make_controller(["192.168.1.100/24"])
+        callback = Mock(return_value=True)
+        controller.set_device_discovered_callback(callback)
+        device = GoveeDevice(controller, ip, "fp-x", "H6008", ON_OFF_CAPABILITIES)
+        device.is_manual = manual
+        controller._registry.add_discovered_device(device)
+        return controller, device, callback
+
+    def _respond_from(self, controller, ip):
+        from govee_local_api.message import ScanResponse
+
+        protocol = Mock()
+        protocol.transport = Mock()
+        asyncio.run(
+            controller._handle_scan_response(
+                ScanResponse({"device": "fp-x", "sku": "H6008", "ip": ip}),
+                (ip, 4002),
+                protocol,
+            )
+        )
+
+    def test_known_device_at_its_queued_address_drains_queue(self):
+        controller, device, callback = self._make()
+        controller._registry.add_device_to_queue("192.168.1.42")
+
+        self._respond_from(controller, "192.168.1.42")
+
+        self.assertEqual(controller.discovery_queue, set())
+        self.assertTrue(device.is_manual)
+        callback.assert_called_once_with(device, False)
+        self.assertIs(controller.get_device_by_fingerprint("fp-x"), device)
+
+    def test_known_device_moving_to_queued_address_drains_queue(self):
+        controller, device, callback = self._make(ip="192.168.1.42")
+        controller._registry.add_device_to_queue("192.168.1.99")
+
+        self._respond_from(controller, "192.168.1.99")
+
+        self.assertEqual(device.ip, "192.168.1.99")
+        self.assertEqual(controller.discovery_queue, set())
+        self.assertTrue(device.is_manual)
+        callback.assert_called_once_with(device, False)
+        self.assertIs(controller.get_device_by_fingerprint("fp-x"), device)
+
+    def test_known_device_at_unqueued_address_leaves_queue_and_manual(self):
+        for manual in (False, True):
+            with self.subTest(manual=manual):
+                controller, device, _ = self._make(manual=manual)
+                controller._registry.add_device_to_queue("192.168.1.99")
+
+                self._respond_from(controller, "192.168.1.42")
+
+                self.assertEqual(controller.discovery_queue, {"192.168.1.99"})
+                self.assertIs(device.is_manual, manual)
+
+
 class TestProtocolErrorReceived(unittest.TestCase):
     """C5: error_received must log async UDP send/recv errors with the
     interface that hit them so NIC failures are diagnosable."""
@@ -766,11 +840,11 @@ class TestEvictionDoesNotDanglePointer(unittest.TestCase):
     evicted device; that should be a harmless no-op, not AttributeError."""
 
     def _evict_device(self, controller, device):
-        from datetime import datetime, timedelta, timezone
+        from datetime import datetime, timedelta
 
         controller._registry.add_discovered_device(device)
         # Force eviction by backdating lastseen.
-        device._lastseen = datetime.now(timezone.utc) - timedelta(
+        device._lastseen = datetime.now(UTC) - timedelta(
             seconds=controller._evict_interval + 1
         )
         controller._evict()
@@ -790,8 +864,8 @@ class TestEvictionDoesNotDanglePointer(unittest.TestCase):
 
     def test_evicted_device_command_does_not_raise(self):
         """Calling turn_on() on an evicted device must not AttributeError.
-        With no transports attached it is a silent no-op, which is the
-        correct behavior for fire-and-forget UDP after shutdown/eviction."""
+        With no transports attached it raises GoveeNotConnectedError so the
+        caller learns the command was not sent."""
         controller = _make_controller(["192.168.1.100/24"])
         device = GoveeDevice(
             controller, "192.168.1.42", "fp-x", "H6008", ON_OFF_CAPABILITIES
@@ -799,9 +873,9 @@ class TestEvictionDoesNotDanglePointer(unittest.TestCase):
 
         self._evict_device(controller, device)
 
-        # No exception — and since no transports are attached, sendto is
-        # never called.
-        asyncio.run(device.turn_on())
+        with self.assertRaises(GoveeNotConnectedError):
+            asyncio.run(device.turn_on())
+        self.assertFalse(device.on)
 
 
 class TestManualDeviceEvictionRequeue(unittest.TestCase):
@@ -810,13 +884,13 @@ class TestManualDeviceEvictionRequeue(unittest.TestCase):
     gone until the user re-adds it."""
 
     def _add_expired_device(self, controller, ip, fingerprint, manual):
-        from datetime import datetime, timedelta, timezone
+        from datetime import datetime, timedelta
 
         device = GoveeDevice(controller, ip, fingerprint, "H6008", ON_OFF_CAPABILITIES)
         device.is_manual = manual
         controller._registry.add_discovered_device(device)
         # Force eviction by backdating lastseen.
-        device._lastseen = datetime.now(timezone.utc) - timedelta(
+        device._lastseen = datetime.now(UTC) - timedelta(
             seconds=controller._evict_interval + 1
         )
         return device
@@ -929,11 +1003,11 @@ class TestEvictionTimer(unittest.TestCase):
     answers — exactly when eviction matters most."""
 
     def _expired_device(self, controller, ip, fingerprint):
-        from datetime import datetime, timedelta, timezone
+        from datetime import datetime, timedelta
 
         device = GoveeDevice(controller, ip, fingerprint, "H6008", ON_OFF_CAPABILITIES)
         controller._registry.add_discovered_device(device)
-        device._lastseen = datetime.now(timezone.utc) - timedelta(
+        device._lastseen = datetime.now(UTC) - timedelta(
             seconds=controller._evict_interval + 1
         )
         return device
@@ -1025,13 +1099,12 @@ class TestDeprecatedListeningAddressKwarg(unittest.TestCase):
         self.assertIsNotNone(controller.networks[0])
 
     def test_both_kwargs_rejected(self):
-        with self.assertWarns(DeprecationWarning):
-            with self.assertRaises(ValueError):
-                GoveeController(
-                    loop=Mock(),
-                    listening_address="192.168.1.50",
-                    listening_addresses="10.0.0.1",
-                )
+        with self.assertWarns(DeprecationWarning), self.assertRaises(ValueError):
+            GoveeController(
+                loop=Mock(),
+                listening_address="192.168.1.50",
+                listening_addresses="10.0.0.1",
+            )
 
     def test_default_is_wildcard_without_either_kwarg(self):
         controller = GoveeController(loop=Mock())

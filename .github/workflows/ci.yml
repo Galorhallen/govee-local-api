@@ -14,6 +14,14 @@ on:
 permissions:
   contents: read
 
+env:
+  # PRs into develop may leave the generated files (model_scenes.json,
+  # ha_scene_names.json, SUPPORTED_DEVICES.md) stale: autolint.yml commits
+  # them to develop after the merge. CI regenerates them in its own checkout
+  # instead of failing. Everything else (master, PRs to it, releases) must
+  # have them committed.
+  REGENERATE: ${{ github.base_ref == 'develop' || (github.event_name == 'push' && github.ref == 'refs/heads/develop') }}
+
 # A force-push or rapid successive pushes should replace the running
 # pipeline, not queue behind it.
 concurrency:
@@ -25,13 +33,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
+      # The pyright-verifytypes hook runs through `uv run` (the package
+      # must be installed for pyright to inspect its public API).
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+          enable-cache: true
       # Run the same hooks as local pre-commit (black, ruff, ruff-format,
-      # codespell, prettier, mypy) so CI can't disagree with them.
+      # codespell, prettier, mypy strict + --warn-unreachable, pyright
+      # --verifytypes) so CI can't disagree with them.
       - uses: pre-commit/action@v3.0.1
+        env:
+          SKIP: ${{ env.REGENERATE == 'true' && 'generate-supported-devices' || '' }}
   test:
     needs:
       - lint
@@ -42,15 +59,37 @@ jobs:
         python-version: ["3.11", "3.12", "3.13", "3.14"]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up uv and Python ${{ matrix.python-version }}
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@v7
         with:
           python-version: ${{ matrix.python-version }}
           enable-cache: true
       - name: Install dependencies
         run: |
           uv sync --locked
+      - name: Regenerate generated files
+        if: env.REGENERATE == 'true'
+        run: |
+          uv run python scripts/generate_model_scenes.py
+          uv run python scripts/generate_supported_devices.py
       - name: Test with pytest
         run: |
           uv run pytest
+
+  # The tests import from src/; this checks what users actually install.
+  package:
+    needs:
+      - lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+      # Builds the sdist, then the wheel from it, so both are covered.
+      - name: Build package
+        run: uv build
+      - name: Check the installed wheel
+        run: uv run --isolated --no-project --with dist/*.whl python scripts/check_package.py
