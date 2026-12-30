@@ -10,3 +10,20 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
+  # One PR a month each for the workflows' actions and the pre-commit hooks.
+  # Auto-lint skips Dependabot branches: if a new Black or Ruff version
+  # formats differently, run `pre-commit run --all-files` on the branch.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      github-actions:
+        patterns: ["*"]
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      pre-commit-hooks:
+        patterns: ["*"]

@@ -61,3 +61,20 @@ jobs:
       - name: Test with pytest
         run: |
           uv run pytest
+
+  # The tests import from src/; this checks what users actually install.
+  package:
+    needs:
+      - lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      # Builds the sdist, then the wheel from it, so both are covered.
+      - name: Build package
+        run: uv build
+      - name: Check the installed wheel
+        run: uv run --isolated --no-project --with dist/*.whl python scripts/check_package.py
