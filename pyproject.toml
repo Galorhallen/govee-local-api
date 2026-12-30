@@ -34,7 +34,7 @@ dev = [
     "pyright>=1.1.414,<2",
 ]
 
-[tool.ruff.isort]
+[tool.ruff.lint.isort]
 force-sort-within-sections = true
 known-first-party = [
     "govee_local_api",
