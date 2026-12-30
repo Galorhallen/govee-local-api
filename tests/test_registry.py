@@ -1,9 +1,10 @@
 import unittest
 from unittest.mock import Mock
+
+from govee_local_api.controller import GoveeController
+from govee_local_api.device import GoveeDevice
 from govee_local_api.device_registry import DeviceRegistry
 from govee_local_api.light_capabilities import ON_OFF_CAPABILITIES
-from govee_local_api.device import GoveeDevice
-from govee_local_api.controller import GoveeController
 
 
 class TestDeviceRegistry(unittest.TestCase):

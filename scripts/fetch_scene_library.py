@@ -40,7 +40,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from govee_local_api.light_capabilities import GOVEE_LIGHT_CAPABILITIES  # noqa: E402
+from govee_local_api.light_capabilities import GOVEE_LIGHT_CAPABILITIES
 
 LIBRARY_URL = "https://app2.govee.com/appsku/v1/light-effect-libraries"
 # Without an AppVersion header the endpoint answers with an empty library.
@@ -209,7 +209,7 @@ def build_ha_scene_names(library: Library) -> dict[str, str]:
                 spellings[scene_key(name)][name] += 1
     names = {}
     for key, counts in sorted(spellings.items()):
-        display = sorted(counts.items(), key=lambda c: (-c[1], c[0]))[0][0]
+        display = min(counts.items(), key=lambda c: (-c[1], c[0]))[0]
         names[key] = display[:1].upper() + display[1:]
     return names
 

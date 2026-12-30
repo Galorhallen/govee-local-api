@@ -11,12 +11,8 @@ import pytest
 
 from govee_local_api.controller import GoveeController
 from govee_local_api.device import GoveeDevice
-from govee_local_api.light_capabilities import (
-    GOVEE_LIGHT_CAPABILITIES,
-    SEGMENT_CODES,
-)
+from govee_local_api.light_capabilities import GOVEE_LIGHT_CAPABILITIES, SEGMENT_CODES
 from govee_local_api.message import SegmentColorMessages
-
 
 CAPTURE = json.loads(
     (Path(__file__).parent / "fixtures" / "h705e_segment_colors.json").read_text()
