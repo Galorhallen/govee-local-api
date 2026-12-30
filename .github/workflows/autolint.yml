@@ -1,8 +1,12 @@
-# Auto-fix lint on working branches: regenerate the model scenes for
-# added/removed models, run the pre-commit hooks that rewrite files, and
-# push the result back as a commit. ci.yml's `lint` job stays the
+# Auto-fix lint on working branches and on develop: regenerate the model
+# scenes for added/removed models, run the pre-commit hooks that rewrite
+# files, and push the result back as a commit. ci.yml's `lint` job stays the
 # check-only gate (it also covers codespell, mypy and pyright, which only
 # report).
+#
+# Running on develop covers PRs from forks: this workflow can't push to
+# them, so their generated files are updated right after the merge. Only
+# reviewed code runs next to the token that way.
 #
 # Kept separate from ci.yml on purpose: it needs `contents: write`, while
 # ci.yml is read-only and reused by deploy.yml with `contents: read`.
@@ -11,9 +15,11 @@ name: Auto-lint
 
 on:
   push:
-    # For now: every commit on a working branch. develop/master are
-    # protected and already gated by ci.yml's required lint check.
-    branches-ignore: [develop, master]
+    # master only receives develop, which is already fixed.
+    branches-ignore: [master]
+  # Manual retry, e.g. after Govee's API was unreachable:
+  # `gh workflow run autolint.yml --ref develop`.
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -28,7 +34,7 @@ concurrency:
 jobs:
   autolint:
     # Dependabot runs can't read AUTOLINT_TOKEN; skip them.
-    if: github.actor != 'dependabot[bot]'
+    if: github.actor != 'dependabot[bot]' && github.ref != 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -37,7 +43,8 @@ jobs:
           # A PAT (fine-grained, this repo, Contents: read/write) so the fix
           # commit triggers CI — pushes made with GITHUB_TOKEN don't, which
           # would leave a PR's required checks never starting. Falls back to
-          # github.token if the secret isn't set.
+          # github.token if the secret isn't set. On develop the PAT must
+          # belong to an admin: its required checks reject other pushes.
           token: ${{ secrets.AUTOLINT_TOKEN || github.token }}
           # Full history so the push's base commit is available to diff.
           fetch-depth: 0
@@ -57,6 +64,12 @@ jobs:
       - name: Detect registry changes
         id: registry
         run: |
+          # Always check on develop, so a run that failed is made up for by
+          # the next one. It's a no-op when the files are in sync.
+          if [ "$GITHUB_REF_NAME" = "develop" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           before="${{ github.event.before }}"
           # A new branch has no previous commit: compare with develop.
           if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ] \
@@ -69,10 +82,13 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Regenerate model scenes
+        id: scenes
         if: steps.registry.outputs.changed == 'true'
         run: |
-          python scripts/generate_model_scenes.py \
-            || echo "::warning::generate_model_scenes.py failed; model_scenes.json not updated"
+          if ! python scripts/generate_model_scenes.py; then
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::generate_model_scenes.py failed; model_scenes.json not updated"
+          fi
       # Only the hooks that rewrite files. A hook exits non-zero when it
       # modified something, so failures are ignored here; anything left
       # unfixable is reported by ci.yml's lint job.
@@ -97,3 +113,10 @@ jobs:
           git config user.email "41898338+github-actions[bot]@users.noreply.github.com"
           git commit -am "chore: auto-fix lint and generated files"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+      # PRs are merged without up-to-date scenes on the promise that this
+      # workflow adds them, so a failure on develop must be visible.
+      - name: Fail if develop's scenes could not be updated
+        if: github.ref == 'refs/heads/develop' && steps.scenes.outputs.failed == 'true'
+        run: |
+          echo "::error::model_scenes.json is stale; re-run with: gh workflow run autolint.yml --ref develop"
+          exit 1
