@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # A PAT (fine-grained, this repo, Contents: read/write) so the fix
           # commit triggers CI — pushes made with GITHUB_TOKEN don't, which
@@ -48,10 +48,10 @@ jobs:
           token: ${{ secrets.AUTOLINT_TOKEN || github.token }}
           # Full history so the push's base commit is available to diff.
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
