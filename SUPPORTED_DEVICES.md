@@ -31,6 +31,7 @@ Color temperature defaults to 2000-9000 K; models with a narrower or wider range
 | H1A43 | ✅ | ✅ | 2000-9000 | ✅ | - | rainbow, snow_flake, white_light, illumination, gradient |
 | H1A45 | ✅ | ✅ | 2000-9000 | ✅ | - | rainbow, snow_flake, sunset, white_light, illumination, gradient |
 | H1AA2 | ✅ | ✅ | 2000-9000 | ✅ | 8 | rainbow, snow_flake, gradient, sunset, white_light, movie, romantic |
+| H1AA5 | ✅ | ✅ | 2000-9000 | ✅ | 10 | rainbow, snow_flake, gradient, sunset, white_light, movie, romantic |
 | H1AB1 | ✅ | ✅ | 2000-9000 | ✅ | 15 | rainbow, snow_flake, gradient, movie, romantic, sunset |
 | H2800 | ✅ | ✅ | 2700-6500 | ✅ | 16 | tomato_timer, sunset |
 | H2A40 | ✅ | ✅ | 2000-9000 | ✅ | - | sunset, snow_flake, rainbow, candlelight, romantic, dating, movie, crossing, twinkle, breathe, energetic |
