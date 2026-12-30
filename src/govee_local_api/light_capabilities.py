@@ -1,3 +1,4 @@
+import base64
 from enum import IntFlag
 from importlib.resources import files
 import json
@@ -13,6 +14,13 @@ class GoveeTemperatureRange(NamedTuple):
 
 DEFAULT_TEMPERATURE_RANGE = GoveeTemperatureRange(min_kelvin=2000, max_kelvin=9000)
 """Range assumed for every device that doesn't declare its own."""
+
+
+class GoveeParameterizedScene(NamedTuple):
+    """A catalogue scene activated by code after uploading its parameters."""
+
+    code: int
+    param: bytes
 
 
 class GoveeLightFeatures(IntFlag):
@@ -59,6 +67,7 @@ class GoveeLightCapabilities:
         segments: list[bytes] | None = None,
         scenes: dict[str, bytes] | None = None,
         temperature_range: tuple[int, int] | None = None,
+        parameterized_scenes: dict[str, GoveeParameterizedScene] | None = None,
     ) -> None:
         self.features: GoveeLightFeatures = features
         self.temperature_range: GoveeTemperatureRange = _normalize_temperature_range(
@@ -76,6 +85,11 @@ class GoveeLightCapabilities:
         self.scenes: dict[str, bytes] = (
             dict(scenes) if scenes and features & GoveeLightFeatures.SCENES else {}
         )
+        self.parameterized_scenes: dict[str, GoveeParameterizedScene] = (
+            dict(parameterized_scenes)
+            if parameterized_scenes and features & GoveeLightFeatures.SCENES
+            else {}
+        )
 
     @property
     def segments_count(self) -> int:
@@ -89,6 +103,7 @@ class GoveeLightCapabilities:
         return (
             f"GoveeLightCapabilities(features={self.features!r}, "
             f"segments={self.segments!r}, scenes={self.scenes!r}, "
+            f"parameterized_scenes={self.parameterized_scenes!r}, "
             f"temperature_range={self.temperature_range!r})"
         )
 
@@ -96,6 +111,7 @@ class GoveeLightCapabilities:
         return (
             f"GoveeLightCapabilities(features={self.features!r}, "
             f"segments={len(self.segments)}, scenes={len(self.scenes)}, "
+            f"parameterized_scenes={len(self.parameterized_scenes)}, "
             f"temperature_range={tuple(self.temperature_range)})"
         )
 
@@ -214,6 +230,21 @@ ON_OFF_CAPABILITIES = create_with_capabilities(
 # Generated data files live in the package's data/ folder, apart from code.
 DATA_DIR = "data"
 MODEL_SCENES_FILE = "model_scenes.json"
+H6093_SCENES_FILE = "h6093_scenes.json"
+
+
+def _load_h6093_scenes() -> dict[str, GoveeParameterizedScene]:
+    data = json.loads(
+        files("govee_local_api")
+        .joinpath(DATA_DIR, H6093_SCENES_FILE)
+        .read_text("utf-8")
+    )
+    return {
+        name: GoveeParameterizedScene(
+            scene["code"], base64.b64decode(scene["param"], validate=True)
+        )
+        for name, scene in data.items()
+    }
 
 
 def _load_model_scenes() -> dict[str, dict[str, bytes]]:
@@ -253,19 +284,33 @@ def _with_model_scenes(
     capabilities object, like entries already share BASIC_CAPABILITIES.
     """
     model_scenes = _load_model_scenes()
+    h6093_scenes = _load_h6093_scenes()
     no_scenes: dict[str, bytes] = {}
     # Keyed on object identity: scene sets are shared dicts from the file.
-    shared: dict[tuple[int, int], GoveeLightCapabilities] = {}
+    shared: dict[tuple[int, int, int], GoveeLightCapabilities] = {}
     result: dict[str, GoveeLightCapabilities] = {}
     for sku, base in registry.items():
         scenes = model_scenes.get(sku, no_scenes)
-        key = (id(base), id(scenes))
+        parameterized_scenes = h6093_scenes if sku == "H6093" else None
+        if parameterized_scenes:
+            scenes = {
+                **scenes,
+                **{
+                    name: scene.code.to_bytes(2, "little")
+                    for name, scene in parameterized_scenes.items()
+                },
+            }
+        key = (id(base), id(scenes), id(parameterized_scenes))
         if key not in shared:
             features = base.features & ~GoveeLightFeatures.SCENES
-            if scenes:
+            if scenes or parameterized_scenes:
                 features |= GoveeLightFeatures.SCENES
             shared[key] = GoveeLightCapabilities(
-                features, base.segments, scenes, base.temperature_range
+                features,
+                base.segments,
+                scenes,
+                base.temperature_range,
+                parameterized_scenes,
             )
         result[sku] = shared[key]
     return result

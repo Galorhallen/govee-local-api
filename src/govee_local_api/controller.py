@@ -26,6 +26,7 @@ from .message import (
     DevStatusMessage,
     DevStatusResponse,
     GoveeMessage,
+    H6093SceneMessage,
     HexMessage,
     MessageResponseFactory,
     OnOffMessage,
@@ -757,6 +758,16 @@ class GoveeController:
             or device.capabilities.features & GoveeLightFeatures.SCENES == 0
         ):
             self._logger.warning("Scenes are not supported by device %s", device)
+            return
+
+        parameterized_scene = device.capabilities.parameterized_scenes.get(
+            scene.lower()
+        )
+        if parameterized_scene is not None:
+            self._send_message(
+                H6093SceneMessage(parameterized_scene.code, parameterized_scene.param),
+                device,
+            )
             return
 
         scene_code: bytes | None = device.capabilities.scenes.get(scene.lower(), None)

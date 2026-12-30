@@ -201,6 +201,40 @@ class SceneCodeMessage(PtRealMessage):
         ]
 
 
+class H6093SceneMessage(PtRealMessage):
+    """Upload and activate an H6093 projector catalogue scene."""
+
+    FRAME_PAYLOAD_SIZE = 19
+
+    def __init__(self, scene_code: int, scene_param: bytes) -> None:
+        if not 0 <= scene_code <= 0xFFFF:
+            raise ValueError(f"scene_code must be between 0 and 65535: {scene_code}")
+        if len(scene_param) < 2 or scene_param[0] != 0x48:
+            raise ValueError("scene_param must start with 0x48 and contain scene data")
+
+        stream = bytearray(b"\xa3\x00\x01\x00\x58")
+        frame_count = 0
+        last_index_position = 1
+        for byte in scene_param[1:]:
+            if len(stream) % self.FRAME_PAYLOAD_SIZE == 0:
+                frame_count += 1
+                stream.append(0xA3)
+                last_index_position = len(stream)
+                stream.append(frame_count)
+            stream.append(byte)
+        stream[last_index_position] = 0xFF
+        stream[3] = frame_count + 1
+        frames = [
+            bytes(stream[offset : offset + self.FRAME_PAYLOAD_SIZE]).ljust(
+                self.FRAME_PAYLOAD_SIZE, b"\x00"
+            )
+            for offset in range(0, len(stream), self.FRAME_PAYLOAD_SIZE)
+        ]
+        activation = b"\x33\x05\x04" + scene_code.to_bytes(2, "little")
+        frames.append(activation.ljust(self.FRAME_PAYLOAD_SIZE, b"\x00"))
+        super().__init__(frames)
+
+
 class ScanResponse(GoveeMessage):
     command = "scan"
 

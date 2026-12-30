@@ -175,6 +175,13 @@ def test_registry_scenes_come_from_the_model_scenes_file():
             if set_id
             else {}
         )
+        if sku == "H6093":
+            expected.update(
+                {
+                    name: scene.code.to_bytes(2, "little")
+                    for name, scene in capabilities.parameterized_scenes.items()
+                }
+            )
         assert capabilities.scenes == expected, sku
 
 
