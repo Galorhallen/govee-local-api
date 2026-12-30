@@ -300,5 +300,6 @@ Color temperature defaults to 2000-9000 K; models with a narrower or wider range
 | H8840 | ✅ | ✅ | 2000-9000 | ✅ | - | countdown, valentines_day, meteor, star, bubble, rainbow, aircraft_battle, ring_toss, lottery_machine, poker, dodging, stack |
 | H8841 | ✅ | ✅ | 2000-9000 | ✅ | - | countdown, valentines_day, meteor, star, bubble, rainbow, aircraft_battle, ring_toss, lottery_machine, poker, dodging, stack |
 | R1630 | ✅ | ✅ | 2000-9000 | ✅ | 4 | rainbow, night_light, white_light, work, reading |
+| R16D0 | ✅ | ✅ | 2700-6500 | ✅ | 14 | night_light, fireworks, white_light, stacking, bouncing_ball, bubble, rainbow, meteor, ripple |
 | R6871 | ✅ | ✅ | 2000-9000 | ✅ | - | sunset, rainbow, star, stars, shiny, shiny_b, candlelight, twinkle, crossing, white_light, movie, romantic, breathe, energetic |
 | R707A | ✅ | ✅ | 2000-9000 | ✅ | - | white_light, sunset, rainbow |
