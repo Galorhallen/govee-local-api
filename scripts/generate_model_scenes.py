@@ -77,8 +77,7 @@ def merge_ha_names(
     missing = sorted(used - set(names))
     if missing:
         raise ValueError(
-            f"{HA_SCENE_NAMES_FILE.name} lacks {', '.join(missing)}; "
-            "rerun with --all"
+            f"{HA_SCENE_NAMES_FILE.name} lacks {', '.join(missing)}; rerun with --all"
         )
     return {key: names[key] for key in sorted(used)}
 
